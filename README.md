@@ -9,4 +9,6 @@ Tagalong là app cho nhóm bạn đi chơi: tạo một phiên có thời hạn,
 - Kế hoạch: các issue theo milestone trong repo này
 
 ## Công nghệ dự kiến
-Expo (React Native + Web, TypeScript) · Supabase (Auth, Postgres, Realtime) · MapLibre · Vercel · EAS Build
+Next.js + TypeScript (PWA) · Supabase (Auth, Postgres, Realtime) · MapLibre GL JS · Vercel
+
+v1 là web app, mở bằng trình duyệt là dùng được. Trình duyệt ngừng lấy vị trí khi tắt màn hình, nên app có **chế độ bỏ túi** (giữ màn hình sáng với màn đen tiết kiệm pin), **ghi vị trí offline rồi gửi bù**, và báo trạng thái **"đã thoát app"** cho cả nhóm. Vị trí chạy nền thật sẽ làm sau bằng Capacitor.
