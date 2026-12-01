@@ -167,7 +167,9 @@ export async function updateSession(me: Profile | null, s: Session, patch: Parti
 
 /** True when this session lives in the browser (demo) rather than in Supabase. */
 export function isLocalSession(me: Profile | null, s: Session): boolean {
-  return Boolean(s.demo || readJSON<LocalDb>(LOCAL_KEY, {})[s.code] || localOnly(me));
+  if (s.demo || readJSON<LocalDb>(LOCAL_KEY, {})[s.code]) return true;
+  // a signed-out viewer of a server session still listens on Supabase realtime
+  return me ? Boolean(localOnly(me)) : !getSupabase();
 }
 
 export async function joinSession(me: Profile, s: Session): Promise<void> {

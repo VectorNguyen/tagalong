@@ -66,7 +66,7 @@ export default function HomePage() {
           </button>
           {menu && (
             <div className="absolute right-0 top-11 z-20 w-56 overflow-hidden rounded-xl bg-surface-high shadow-xl">
-              <div className="px-4 py-3 text-[13px] text-2nd">{me.demo ? "Tài khoản dùng thử" : "Đăng nhập bằng Google"}</div>
+              <div className="px-4 py-3 text-[13px] text-2nd">{me.demo ? "Tài khoản dùng thử (chỉ trên máy này)" : me.avatarUrl ? "Đăng nhập bằng Google" : "Vào nhanh bằng tên"}</div>
               <button
                 className="flex w-full items-center gap-2 px-4 py-3 text-left text-[15px] text-danger hover:bg-surface-highest"
                 onClick={async () => {

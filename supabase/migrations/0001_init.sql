@@ -1,6 +1,6 @@
 -- Tagalong schema (SRS §5). Run in the Supabase SQL editor or with `supabase db push`.
 
-create extension if not exists pg_cron;
+create extension if not exists pg_cron with schema pg_catalog;
 
 create table if not exists public.sessions (
   id uuid primary key default gen_random_uuid(),

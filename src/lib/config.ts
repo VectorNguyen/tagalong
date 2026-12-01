@@ -1,6 +1,8 @@
 export const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 export const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
 export const hasSupabase = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
+/** Show "Continue with Google" only once the Google provider is set up in Supabase. */
+export const googleAuthEnabled = hasSupabase && process.env.NEXT_PUBLIC_ENABLE_GOOGLE === "1";
 
 export const MAP_STYLE_URL =
   process.env.NEXT_PUBLIC_MAP_STYLE_URL ||

@@ -106,6 +106,16 @@ export function AddStopSheet({
   const [picked, setPicked] = useState<Place | null>(null);
   const [time, setTime] = useState("");
   const [note, setNote] = useState("");
+  const [bias, setBias] = useState(DEFAULT_CENTER);
+
+  // Search near the user (works abroad too); fall back to central Saigon.
+  useEffect(() => {
+    navigator.geolocation?.getCurrentPosition(
+      (p) => setBias({ lat: p.coords.latitude, lng: p.coords.longitude }),
+      () => {},
+      { maximumAge: 10 * 60_000, timeout: 5000 },
+    );
+  }, []);
 
   useEffect(() => {
     if (q.trim().length < 2) return setResults([]);
@@ -113,7 +123,7 @@ export function AddStopSheet({
     const id = setTimeout(async () => {
       setLoading(true);
       try {
-        const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=${DEFAULT_CENTER.lat}&lon=${DEFAULT_CENTER.lng}&limit=6`;
+        const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=${bias.lat}&lon=${bias.lng}&limit=6`;
         const res = await fetch(url, { signal: ctl.signal });
         const json = (await res.json()) as {
           features: { geometry: { coordinates: [number, number] }; properties: Record<string, string> }[];
@@ -136,7 +146,7 @@ export function AddStopSheet({
       clearTimeout(id);
       ctl.abort();
     };
-  }, [q]);
+  }, [q, bias]);
 
   return (
     <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/60 sm:items-center" onClick={onClose}>
