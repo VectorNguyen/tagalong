@@ -97,6 +97,7 @@ npm run lint && npm run typecheck && npm run build
 4. Add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in Vercel → Environment Variables, then redeploy.
 5. *(Optional)* Google login: enable the Google provider in Supabase and set `NEXT_PUBLIC_ENABLE_GOOGLE=1`.
 6. *(Optional)* Enable real AI route suggestions with any OpenAI-compatible API (`AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL`, e.g. DeepSeek or Kimi) or with `ANTHROPIC_API_KEY`. See `.env.example`.
+7. *(Optional)* Set `GEOAPIFY_API_KEY` (free at myprojects.geoapify.com) to put a dark map behind the downloadable recap image.
 
 </details>
 

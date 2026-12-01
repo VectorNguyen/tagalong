@@ -131,7 +131,7 @@ describe("adaptive sending", () => {
   });
 });
 
-import { fileSlug, recapToGpx } from "../recapExport";
+import { fileSlug, fitView, mercator, recapToGpx } from "../recapExport";
 
 describe("recap export", () => {
   const r = {
@@ -160,5 +160,31 @@ describe("recap export", () => {
     expect(gpx.match(/<trk>/g)).toHaveLength(1); // empty paths are skipped
     expect(gpx).toContain("<time>2026-12-01T12:00:00.000Z</time></trkpt>");
     expect(gpx).toContain("<time>2026-12-01T14:00:00.000Z</time></trkpt>");
+  });
+});
+
+describe("recap basemap fit", () => {
+  it("keeps every point inside the padded view", () => {
+    const pts = [
+      { lat: 10.7799, lng: 106.6999 },
+      { lat: 10.7725, lng: 106.69805 },
+      { lat: 10.7739, lng: 106.70395 },
+    ];
+    const [w, h, pad] = [476, 310, 40];
+    const v = fitView(pts, w, h, pad);
+    const k = 256 * 2 ** v.zoom;
+    for (const p of pts) {
+      const [x, y] = mercator(p);
+      const px = w / 2 + (x - v.cx) * k;
+      const py = h / 2 + (y - v.cy) * k;
+      expect(px).toBeGreaterThanOrEqual(pad - 0.01);
+      expect(px).toBeLessThanOrEqual(w - pad + 0.01);
+      expect(py).toBeGreaterThanOrEqual(pad - 0.01);
+      expect(py).toBeLessThanOrEqual(h - pad + 0.01);
+    }
+    // centre converts back to the same mercator point
+    const [cx, cy] = mercator({ lat: v.lat, lng: v.lng });
+    expect(cx).toBeCloseTo(v.cx, 9);
+    expect(cy).toBeCloseTo(v.cy, 9);
   });
 });
