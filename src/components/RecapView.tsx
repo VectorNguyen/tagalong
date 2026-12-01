@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Avatar, FullScreenMessage, Icon, Spinner } from "@/components/ui";
 import { formatDistance } from "@/lib/geo";
 import { loadRecap, type Recap } from "@/lib/recap";
+import { downloadBlob, fileSlug, recapToGpx, renderRecapImage } from "@/lib/recapExport";
 import type { LocationPoint, Member } from "@/lib/types";
 
 const MapView = dynamic(() => import("@/components/MapView"), { ssr: false });
@@ -21,6 +22,20 @@ export function RecapView({ code, publicView = false }: { code: string; publicVi
   const [progress, setProgress] = useState(1);
   const [playing, setPlaying] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  async function saveImage(r: Recap) {
+    setBusy(true);
+    try {
+      const blob = await renderRecapImage(r);
+      const file = new File([blob], `${fileSlug(r.name)}-recap.png`, { type: "image/png" });
+      // phones: open the share sheet (save to Photos, post to Instagram…); desktop: download
+      if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: r.name }).catch(() => {});
+      else downloadBlob(blob, file.name);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   useEffect(() => {
     loadRecap(code).then(setRecap).catch(() => setRecap(null));
@@ -164,6 +179,23 @@ export function RecapView({ code, publicView = false }: { code: string; publicVi
       </div>
 
       <div className="mt-auto flex flex-col gap-3 pb-2">
+        <div className="flex gap-3">
+          <button
+            onClick={() => saveImage(recap)}
+            disabled={busy}
+            className="flex h-[46px] flex-1 items-center justify-center gap-2 rounded-xl bg-surface-high text-[15px] font-semibold disabled:opacity-60"
+          >
+            <Icon name="image" className="text-[20px]" />
+            {busy ? "Đang tạo ảnh…" : "Tải ảnh"}
+          </button>
+          <button
+            onClick={() => downloadBlob(new Blob([recapToGpx(recap)], { type: "application/gpx+xml" }), `${fileSlug(recap.name)}.gpx`)}
+            className="flex h-[46px] flex-1 items-center justify-center gap-2 rounded-xl bg-surface-high text-[15px] font-semibold"
+          >
+            <Icon name="download" className="text-[20px]" />
+            Xuất GPX
+          </button>
+        </div>
         {publicView ? (
           <Link href="/" className="flex h-[50px] items-center justify-center rounded-xl bg-lime text-[17px] font-semibold text-on-lime">
             Mở Tagalong

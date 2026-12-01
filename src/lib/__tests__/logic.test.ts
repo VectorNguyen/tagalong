@@ -130,3 +130,35 @@ describe("adaptive sending", () => {
     expect(shouldSend({ now: 31_000, lastSentAt: 1000, movedSinceLastM: 0, intervalMs: 30_000 })).toBe(true);
   });
 });
+
+import { fileSlug, recapToGpx } from "../recapExport";
+
+describe("recap export", () => {
+  const r = {
+    code: "123456",
+    name: "Đi <Nguyễn Huệ> & ăn",
+    startedAt: Date.UTC(2026, 11, 1, 12),
+    endedAt: Date.UTC(2026, 11, 1, 14),
+    stops: [{ id: "s1", name: "Chợ Bến Thành", lat: 10.7725, lng: 106.698, note: "Ăn khuya" }],
+    stopsReached: 1,
+    separations: 0,
+    members: [
+      { id: "a", name: "An", color: "#fff", distanceM: 100, path: [{ lat: 10.77, lng: 106.7 }, { lat: 10.771, lng: 106.701 }] },
+      { id: "b", name: "Bình", color: "#000", distanceM: 0, path: [] },
+    ],
+  };
+
+  it("slugs Vietnamese names", () => {
+    expect(fileSlug("Đi Nguyễn Huệ giao thừa!")).toBe("di-nguyen-hue-giao-thua");
+    expect(fileSlug("!!!")).toBe("tagalong");
+  });
+
+  it("writes valid GPX with waypoints, tracks and escaped names", () => {
+    const gpx = recapToGpx(r);
+    expect(gpx).toContain('<wpt lat="10.7725" lon="106.698"><name>Chợ Bến Thành</name><desc>Ăn khuya</desc></wpt>');
+    expect(gpx).toContain("<name>Đi &lt;Nguyễn Huệ&gt; &amp; ăn</name>");
+    expect(gpx.match(/<trk>/g)).toHaveLength(1); // empty paths are skipped
+    expect(gpx).toContain("<time>2026-12-01T12:00:00.000Z</time></trkpt>");
+    expect(gpx).toContain("<time>2026-12-01T14:00:00.000Z</time></trkpt>");
+  });
+});
