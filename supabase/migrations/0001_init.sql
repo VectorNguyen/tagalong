@@ -99,7 +99,8 @@ create policy "owner updates session" on public.sessions for update using (owner
 create policy "stops readable" on public.stops for select using (true);
 create policy "owner writes stops" on public.stops for all using (public.is_owner(session_id)) with check (public.is_owner(session_id));
 
-create policy "members see members" on public.members for select using (public.is_member(session_id));
+-- own row must be visible too: upsert (INSERT … ON CONFLICT) also checks SELECT policies
+create policy "members see members" on public.members for select using (user_id = auth.uid() or public.is_member(session_id));
 create policy "join yourself" on public.members for insert with check (
   user_id = auth.uid()
   and public.member_count(session_id) < 20 -- FR-SES-04

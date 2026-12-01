@@ -96,7 +96,7 @@ npm run lint && npm run typecheck && npm run build
 3. **Authentication → Sign In / Providers:** enable **anonymous sign-ins**. **URL Configuration:** set the Site URL to your Vercel domain and add `https://<app>.vercel.app/**` to Redirect URLs.
 4. Add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in Vercel → Environment Variables, then redeploy.
 5. *(Optional)* Google login: enable the Google provider in Supabase and set `NEXT_PUBLIC_ENABLE_GOOGLE=1`.
-6. *(Optional)* Set `ANTHROPIC_API_KEY` to enable real AI route suggestions.
+6. *(Optional)* Enable real AI route suggestions with any OpenAI-compatible API (`AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL`, e.g. DeepSeek or Kimi) or with `ANTHROPIC_API_KEY`. See `.env.example`.
 
 </details>
 

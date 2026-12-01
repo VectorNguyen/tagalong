@@ -68,7 +68,8 @@ export async function createSession(me: Profile, input: NewSession): Promise<Ses
     if (error) throw error;
     base.id = data.id;
     await saveStops(base.id, base.stops);
-    await sb.from("members").upsert({ session_id: base.id, user_id: me.id, role: "owner" });
+    const joined = await sb.from("members").upsert({ session_id: base.id, user_id: me.id, role: "owner" });
+    if (joined.error) throw joined.error;
     rememberJoined(base.code);
     return base;
   }
@@ -175,7 +176,10 @@ export function isLocalSession(me: Profile | null, s: Session): boolean {
 export async function joinSession(me: Profile, s: Session): Promise<void> {
   rememberJoined(s.code);
   if (s.demo || readJSON<LocalDb>(LOCAL_KEY, {})[s.code] || localOnly(me)) return;
-  await getSupabase()!.from("members").upsert({ session_id: s.id, user_id: me.id, role: s.ownerId === me.id ? "owner" : "member" });
+  const { error } = await getSupabase()!
+    .from("members")
+    .upsert({ session_id: s.id, user_id: me.id, role: s.ownerId === me.id ? "owner" : "member" });
+  if (error) throw error;
 }
 
 function rememberJoined(code: string) {
