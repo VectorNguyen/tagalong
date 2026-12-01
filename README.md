@@ -42,8 +42,9 @@ Không có biến môi trường nào thì app chạy ở **chế độ demo**: 
 1. Vào [vercel.com/new](https://vercel.com/new), import repo `VectorNguyen/tagalong`, giữ cấu hình mặc định (Next.js) → Deploy. Bản demo chạy được ngay.
 2. Để nhiều điện thoại thật dùng chung một nhóm, kết nối Supabase:
    1. Tạo project trên [supabase.com](https://supabase.com), mở **SQL Editor**, chạy [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql).
-   2. **Authentication → Providers → Google**: bật và dán Client ID/Secret từ Google Cloud Console. Thêm `https://<tên-app>.vercel.app/**` vào **Redirect URLs**.
-   3. Trong Vercel → Settings → Environment Variables: thêm `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (lấy ở Supabase → Project Settings → API), rồi Redeploy.
+   2. **Authentication → Sign In / Providers**: bật **Allow anonymous sign-ins** để mọi người vào nhóm chỉ bằng tên. **URL Configuration**: Site URL = `https://<tên-app>.vercel.app`, thêm `https://<tên-app>.vercel.app/**` vào Redirect URLs.
+   3. Trong Vercel → Settings → Environment Variables: thêm `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (lấy ở Supabase → Project Settings → API Keys), rồi Redeploy.
+   4. (Tuỳ chọn) Đăng nhập Google: bật provider Google trong Supabase với Client ID/Secret từ Google Cloud Console, rồi thêm `NEXT_PUBLIC_ENABLE_GOOGLE=1` trên Vercel.
 3. (Tuỳ chọn) Thêm `ANTHROPIC_API_KEY` để bật AI gợi ý lộ trình thật; không có khoá thì trả về lộ trình mẫu.
 
 ## Cấu trúc

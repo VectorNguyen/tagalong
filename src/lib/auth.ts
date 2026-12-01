@@ -34,9 +34,22 @@ export async function signInWithGoogle(next = "/home"): Promise<void> {
   });
 }
 
-/** Demo sign-in: a local profile, no account needed. */
-export function signInDemo(name: string): Profile {
-  const p: Profile = { id: uid("demo-"), name: name.trim() || "Bạn", demo: true };
+/**
+ * Quick join with just a name. With Supabase this creates an anonymous account
+ * (works across phones); without Supabase it is a local demo profile.
+ */
+export async function signInWithName(name: string): Promise<Profile> {
+  const display = name.trim().slice(0, 24) || "Bạn";
+  const sb = getSupabase();
+  if (sb) {
+    const { data, error } = await sb.auth.signInAnonymously({ options: { data: { full_name: display } } });
+    if (!error && data.user) {
+      removeKey(DEMO_KEY);
+      return { id: data.user.id, name: display };
+    }
+    // anonymous sign-ins disabled on the project: fall back to demo mode
+  }
+  const p: Profile = { id: uid("demo-"), name: display, demo: true };
   writeJSON(DEMO_KEY, p);
   return p;
 }
