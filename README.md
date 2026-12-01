@@ -6,7 +6,7 @@
 
 A real-time group location-sharing web app for outings: create a temporary session, invite friends with a QR code, see each other live on the map, follow a multi-stop route and get alerted when someone drifts away from the group.
 
-[**Live demo**](https://YOUR-APP.vercel.app) · [Requirements (SRS)](docs/SRS.md) · [Figma design](https://www.figma.com/design/7Ap7I93q1pt6Vz74TBngbL)
+[**Live demo**](https://tagalong-one.vercel.app) · [Requirements (SRS)](docs/SRS.md) · [Figma design](https://www.figma.com/design/7Ap7I93q1pt6Vz74TBngbL) · [Stitch](https://stitch.google.com/projects/102428119747960531)
 
 ![Next.js](https://img.shields.io/badge/Next.js_15-000000?logo=nextdotjs&logoColor=white)
 ![React](https://img.shields.io/badge/React_19-20232A?logo=react&logoColor=61DAFB)
