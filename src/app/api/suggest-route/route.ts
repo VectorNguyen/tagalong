@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { pickPlace, validLatLng, type Candidate } from "@/lib/placeMatch";
+import type { LatLng } from "@/lib/types";
 
 /**
  * FR-AI-01..04: turn one sentence into 3–5 stops.
@@ -30,16 +32,37 @@ function limited(ip: string): boolean {
   return h.n > 10;
 }
 
-async function geocode(name: string, area: string): Promise<{ lat: number; lng: number } | null> {
-  try {
-    const q = encodeURIComponent(`${name}, ${area}`);
-    const r = await fetch(`https://photon.komoot.io/api/?q=${q}&lat=10.7769&lon=106.7009&limit=1`, { cache: "no-store" });
-    const j = (await r.json()) as { features?: { geometry: { coordinates: [number, number] } }[] };
-    const c = j.features?.[0]?.geometry.coordinates;
-    return c ? { lat: c[1], lng: c[0] } : null;
-  } catch {
-    return null;
+type GeoHit = Candidate;
+
+/** Geoapify (good with Vietnamese names, returns a confidence score) then Photon as backup. */
+async function lookup(query: string, near: LatLng | null): Promise<GeoHit[]> {
+  const hits: GeoHit[] = [];
+  const key = process.env.GEOAPIFY_API_KEY;
+  if (key) {
+    try {
+      const loc = near ? `&bias=proximity:${near.lng},${near.lat}&filter=circle:${near.lng},${near.lat},20000` : "";
+      const r = await fetch(
+        `https://api.geoapify.com/v1/geocode/search?text=${encodeURIComponent(query)}&limit=3&lang=vi${loc}&apiKey=${key}`,
+        { cache: "no-store" },
+      );
+      const j = (await r.json()) as { features?: { properties: { lat: number; lon: number; name?: string; rank?: { confidence?: number } } }[] };
+      for (const f of j.features ?? [])
+        hits.push({ lat: f.properties.lat, lng: f.properties.lon, name: f.properties.name ?? "", confidence: f.properties.rank?.confidence ?? 0, source: "geoapify" });
+    } catch {
+      /* fall through to Photon */
+    }
   }
+  try {
+    const loc = near ? `&lat=${near.lat}&lon=${near.lng}` : "";
+    const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=3${loc}`, { cache: "no-store" });
+    const j = (await r.json()) as { features?: { geometry: { coordinates: [number, number] }; properties: { name?: string } }[] };
+    // Photon has no score; treat it as medium confidence so it only wins near the model's estimate
+    for (const f of j.features ?? [])
+      hits.push({ lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0], name: f.properties.name ?? "", confidence: 0.6, source: "photon" });
+  } catch {
+    /* ignore */
+  }
+  return hits;
 }
 
 export async function POST(req: Request) {
@@ -50,7 +73,8 @@ export async function POST(req: Request) {
 
   const system =
     "Bạn là trợ lý lên lộ trình đi chơi. Trả về DUY NHẤT JSON hợp lệ dạng " +
-    '{"area":"thành phố/quận","summary":"1 câu ước tính chi phí và thời gian","stops":[{"name":"tên địa điểm có thật","time":"HH:mm","note":"hoạt động · chi phí ước tính"}]}. ' +
+    '{"area":"thành phố/quận","summary":"1 câu ước tính chi phí và thời gian","stops":[{"name":"tên hiển thị","place":"tên địa danh/quán có thật để tra bản đồ","lat":0,"lng":0,"time":"HH:mm","note":"hoạt động · chi phí ước tính"}]}. ' +
+    "lat/lng là toạ độ thật của địa điểm, chính xác nhất có thể. Chỉ chọn địa điểm có thật, nổi tiếng hoặc dễ tìm. " +
     "3 đến 5 điểm dừng, thứ tự hợp lý để đi bộ hoặc đi xe ngắn, giờ tăng dần. Viết bằng ngôn ngữ của người dùng. Không thêm chữ nào ngoài JSON.";
   const user = prompt.slice(0, 400);
 
@@ -69,15 +93,34 @@ export async function POST(req: Request) {
     const parsed = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)) as {
       area?: string;
       summary?: string;
-      stops?: { name: string; time?: string; note?: string }[];
+      stops?: { name: string; place?: string; lat?: number; lng?: number; time?: string; note?: string }[];
     };
-    const area = parsed.area || "Thành phố Hồ Chí Minh";
+    const raw = (parsed.stops ?? []).slice(0, 5);
+    const estimates = raw.map((s) => validLatLng(s));
+    const known = estimates.filter((e): e is LatLng => !!e);
+    // centre of the model's estimates; used to keep lookups in the right city
+    const centre = known.length
+      ? { lat: known.reduce((a, p) => a + p.lat, 0) / known.length, lng: known.reduce((a, p) => a + p.lng, 0) / known.length }
+      : null;
+    const found = await Promise.all(
+      raw.map(async (s, i) => {
+        const est = estimates[i];
+        // short names match far better than full addresses; the search radius already pins the city
+        const queries = [...new Set([(s.place || "").split(",")[0].trim(), s.name.trim()].filter(Boolean))];
+        let pos = null;
+        for (const q of queries) {
+          pos = pickPlace(await lookup(q, est ?? centre), est);
+          if (pos && pos.via !== "model") break;
+        }
+        return pos;
+      }),
+    );
     const stops: OutStop[] = [];
-    for (const [i, s] of (parsed.stops ?? []).slice(0, 5).entries()) {
-      const pos = await geocode(s.name, area);
-      if (!pos) continue; // drop places we cannot locate
-      stops.push({ id: `ai-${i}-${Date.now()}`, name: s.name, ...pos, plannedAt: s.time ?? null, note: s.note ?? null });
-    }
+    raw.forEach((s, i) => {
+      const pos = found[i];
+      if (!pos) return; // drop places we cannot locate
+      stops.push({ id: `ai-${i}-${Date.now()}`, name: s.name, lat: pos.lat, lng: pos.lng, plannedAt: s.time ?? null, note: s.note ?? null });
+    });
     if (stops.length < 2) throw new Error("Không tìm được vị trí các điểm");
     return NextResponse.json({ source: "ai", summary: parsed.summary ?? "", stops });
   } catch {
@@ -92,8 +135,9 @@ async function openAICompatible(system: string, user: string): Promise<string> {
     headers: { authorization: `Bearer ${process.env.AI_API_KEY}`, "content-type": "application/json" },
     body: JSON.stringify({
       model: process.env.AI_MODEL,
-      max_tokens: 800,
+      max_tokens: 1200,
       temperature: 0.4,
+      response_format: { type: "json_object" }, // small models otherwise drop quotes now and then
       messages: [
         { role: "system", content: system },
         { role: "user", content: user },
@@ -111,7 +155,7 @@ async function anthropic(system: string, user: string): Promise<string> {
     headers: { "x-api-key": process.env.ANTHROPIC_API_KEY!, "anthropic-version": "2023-06-01", "content-type": "application/json" },
     body: JSON.stringify({
       model: process.env.ANTHROPIC_MODEL || "claude-haiku-5-5",
-      max_tokens: 800,
+      max_tokens: 1200,
       system,
       messages: [{ role: "user", content: user }],
     }),

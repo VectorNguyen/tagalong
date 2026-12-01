@@ -188,3 +188,34 @@ describe("recap basemap fit", () => {
     expect(cy).toBeCloseTo(v.cy, 9);
   });
 });
+
+import { pickPlace, validLatLng } from "../placeMatch";
+
+describe("AI stop geocoding", () => {
+  const turtleLake = { lat: 10.7826, lng: 106.6959 };
+  it("prefers a confident hit near the model's estimate", () => {
+    const p = pickPlace(
+      [
+        { lat: 10.8402, lng: 106.7701, name: "Ban Quản lý Đường sắt", confidence: 0.9, source: "photon" }, // far: wrong match
+        { lat: 10.7826, lng: 106.6959, name: "Hồ Con Rùa", confidence: 1, source: "geoapify" },
+      ],
+      { lat: 10.7828, lng: 106.6957 },
+    );
+    expect(p).toMatchObject({ ...turtleLake, via: "geoapify" });
+  });
+  it("falls back to the estimate when every hit is far or unsure", () => {
+    const est = { lat: 10.7797, lng: 106.699 };
+    const p = pickPlace([{ lat: 10.7863, lng: 106.7085, name: "Cá sấu", confidence: 0, source: "geoapify" }], est);
+    expect(p).toMatchObject({ ...est, via: "model" });
+  });
+  it("without an estimate only trusts high confidence", () => {
+    expect(pickPlace([{ ...turtleLake, name: "x", confidence: 0.6, source: "photon" }], null)).toBeNull();
+    expect(pickPlace([{ ...turtleLake, name: "x", confidence: 1, source: "geoapify" }], null)).toMatchObject(turtleLake);
+  });
+  it("validates coordinates", () => {
+    expect(validLatLng({ lat: "10.7", lng: 106.7 })).toEqual({ lat: 10.7, lng: 106.7 });
+    expect(validLatLng({ lat: 0, lng: 0 })).toBeNull();
+    expect(validLatLng({ lat: 95, lng: 1 })).toBeNull();
+    expect(validLatLng(undefined)).toBeNull();
+  });
+});
