@@ -1,66 +1,126 @@
-# Tagalong
+<div align="center">
 
-Đi chơi chỗ đông người, không ai bị lạc.
+# 📍 Tagalong
 
-Tagalong là web app cho nhóm bạn đi chơi: tạo một phiên có thời hạn, vào nhóm bằng QR, thấy vị trí của nhau theo thời gian thực, đi theo lộ trình nhiều điểm dừng, nhận cảnh báo khi có người tách nhóm, nhắn tin trong nhóm và xem recap khi kết thúc. Dữ liệu vị trí tự xoá sau 24 giờ.
+**Go out in crowded places. Nobody gets lost.**
 
-- Đặc tả yêu cầu: [docs/SRS.md](docs/SRS.md)
-- Thiết kế: [Figma](https://www.figma.com/design/7Ap7I93q1pt6Vz74TBngbL) · [Stitch](https://stitch.google.com/projects/102428119747960531)
-- Kế hoạch: issue và milestone trong repo này
+A real-time group location-sharing web app for outings: create a temporary session, invite friends with a QR code, see each other live on the map, follow a multi-stop route and get alerted when someone drifts away from the group.
 
-## Thử ngay
+[**Live demo**](https://YOUR-APP.vercel.app) · [Requirements (SRS)](docs/SRS.md) · [Figma design](https://www.figma.com/design/7Ap7I93q1pt6Vz74TBngbL)
 
-Mở web app → **Xem demo**. Nhóm demo `482915` có 9 bạn mô phỏng đang đi theo lộ trình 4 điểm quanh phố đi bộ Nguyễn Huệ: có người tách nhóm (Lan), người mất sóng (Huy), người đã thoát app (Bảo), người pin yếu (Nhi). Không cần tài khoản, không cần máy chủ.
+![Next.js](https://img.shields.io/badge/Next.js_15-000000?logo=nextdotjs&logoColor=white)
+![React](https://img.shields.io/badge/React_19-20232A?logo=react&logoColor=61DAFB)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS_4-06B6D4?logo=tailwindcss&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-3FCF8E?logo=supabase&logoColor=white)
+![PWA](https://img.shields.io/badge/PWA-5A0FC8?logo=pwa&logoColor=white)
+![Vercel](https://img.shields.io/badge/Vercel-000000?logo=vercel&logoColor=white)
 
-## Tính năng
+</div>
 
-| Mảng | Đã có |
+---
+
+## 💡 The Problem
+
+Walking streets, festivals and night markets get crowded. Group chats don't show where people are, and messages like "where are you?" get lost in the noise. Permanent location-sharing apps feel too invasive for a single evening out.
+
+**Tagalong** gives a group a **temporary session**: everyone shares their location only while the outing lasts, and all location data is **deleted automatically after 24 hours**.
+
+## 🎮 Try It Now
+
+Open the app and tap **"Xem demo"**. No account or server needed.
+
+Demo group `482915` has 9 simulated friends walking a 4-stop route around Nguyễn Huệ walking street in Saigon. Each of these situations is simulated:
+- 🚶 someone who has **separated** from the group
+- 📶 someone who has **lost signal**
+- 🚪 someone who has **closed the app**
+- 🔋 someone with **low battery**
+
+## ✨ Features
+
+| Area | Highlights |
 |---|---|
-| Phiên | Tạo nhóm (tên, giờ tự tắt ≤ 12 giờ, ngưỡng 50/100/200 m), mã 6 số + QR + link mời, phòng chờ realtime, tối đa 20 người, trưởng nhóm bắt đầu / kết thúc |
-| Vị trí | `watchPosition`, tần suất gửi thích ứng (4 s khi di chuyển hoặc gần ngưỡng, 30 s khi đứng yên), trạng thái **Mất sóng** / **Đã thoát app**, gửi ngay khi mở lại trang, % pin, tạm ẩn vị trí |
-| Không mạng | Ghi vị trí vào IndexedDB khi mất mạng, có mạng lại thì **gửi bù** theo lô |
-| Bỏ túi | Giữ màn hình sáng (Wake Lock) với màn đen tiết kiệm pin, chạm hai lần để mở |
-| Cảnh báo | Tâm nhóm = trung vị, vượt ngưỡng 30 s mới báo, không lặp trong 5 phút trừ khi xa thêm 100 m, bỏ qua người mất sóng; banner + thông báo trình duyệt, nút "Gọi về" làm rung máy |
-| Lộ trình | Thêm điểm dừng bằng tìm kiếm địa điểm (OpenStreetMap), giờ hẹn, ghi chú, đổi thứ tự, **AI gợi ý lộ trình**; điểm đang tới, ai đã tới (bán kính 50 m), tự chuyển điểm khi 80% đã tới |
-| Chat | Chat realtime, tin nhắn nhanh, tin nhắn hệ thống tự động |
-| Recap | Replay đường đi, thống kê, link chia sẻ công khai `/r/<mã>` |
-| PWA | Cài lên màn hình chính, icon, service worker |
+| **Sessions** | Create a group (auto-ends after ≤ 12 h, separation threshold 50/100/200 m), join via 6-digit code, QR or invite link, real-time lobby, up to 20 members |
+| **Live location** | Adaptive update rate (4 s when moving or near the threshold, 30 s when still), "lost signal" / "left app" states, battery level, pause sharing |
+| **Offline support** | Locations are buffered in IndexedDB while offline and **backfilled in batches** when the connection returns |
+| **Pocket mode** | Wake Lock keeps tracking alive behind a battery-saving black screen. Double-tap to unlock |
+| **Separation alerts** | Group center = median position. Alerts fire after 30 s beyond the threshold, without spam (5 min cooldown unless 100 m further). Includes a banner, a browser notification and a "call back" button that vibrates the phone |
+| **Route planning** | Multi-stop route with place search (OpenStreetMap), meeting times, notes, reordering, **AI route suggestions**. Tracks who has arrived and auto-advances when 80% of the group arrives |
+| **Group chat** | Real-time chat, quick messages, automatic system messages |
+| **Recap** | Replay everyone's path, outing stats, public share link `/r/<code>` |
+| **PWA** | Installable to the home screen, with app icons and a service worker |
 
-## Chạy trên máy
+## 🛠️ Tech Stack
+
+| Layer | Technologies |
+|---|---|
+| **Frontend** | Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS 4, Zustand |
+| **Maps** | MapLibre GL, CARTO Dark Matter tiles, Photon / OpenStreetMap geocoding |
+| **Backend** | Supabase (Postgres, Realtime, anonymous & Google auth, Row Level Security) |
+| **AI** | Claude API for route suggestions (falls back to a sample route without a key) |
+| **Browser APIs** | Geolocation, Wake Lock, Battery Status, Notifications, Vibration, IndexedDB, Service Worker |
+| **Quality** | Vitest unit tests, ESLint, TypeScript strict checks, GitHub Actions CI |
+
+## 🏗️ How It Works
+
+```text
+Phone (PWA) ──GPS──▶ useLiveSession ──▶ Supabase Realtime ──▶ other members' maps
+                         │
+                         ├─ adaptive.ts    decide how often to send
+                         ├─ separation.ts  detect who drifted away
+                         ├─ stops.ts       track arrivals at each stop
+                         └─ offlineQueue   buffer & backfill when offline
+```
+
+The core logic (geo math, separation detection, stop arrival, adaptive rate) is written as **pure functions** under `src/lib/`, so it is unit-tested independently of the UI.
+
+## 🚀 Getting Started
 
 ```bash
 npm install
-npm run dev        # http://localhost:3000
-npm test           # unit test cho logic cảnh báo, điểm dừng, tần suất gửi
+npm run dev          # http://localhost:3000
+```
+
+With no environment variables, the app runs in **demo mode**: data stays in the browser and real-time sync works between tabs. Open two tabs in the same group to try it.
+
+```bash
+npm test             # unit tests for alerts, stops and adaptive rate
 npm run lint && npm run typecheck && npm run build
 ```
 
-Không có biến môi trường nào thì app chạy ở **chế độ demo**: nhóm và tin nhắn lưu trên trình duyệt, realtime chạy giữa các tab của cùng trình duyệt. Mở 2 tab cùng một nhóm để thử.
+<details>
+<summary><b>Deploy with Supabase (multi-device)</b></summary>
 
-## Deploy lên Vercel
+1. Import the repo on [Vercel](https://vercel.com/new) and deploy. Demo mode works immediately.
+2. Create a [Supabase](https://supabase.com) project and run [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) in the SQL Editor.
+3. **Authentication → Sign In / Providers:** enable **anonymous sign-ins**. **URL Configuration:** set the Site URL to your Vercel domain and add `https://<app>.vercel.app/**` to Redirect URLs.
+4. Add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in Vercel → Environment Variables, then redeploy.
+5. *(Optional)* Google login: enable the Google provider in Supabase and set `NEXT_PUBLIC_ENABLE_GOOGLE=1`.
+6. *(Optional)* Set `ANTHROPIC_API_KEY` to enable real AI route suggestions.
 
-1. Vào [vercel.com/new](https://vercel.com/new), import repo `VectorNguyen/tagalong`, giữ cấu hình mặc định (Next.js) → Deploy. Bản demo chạy được ngay.
-2. Để nhiều điện thoại thật dùng chung một nhóm, kết nối Supabase:
-   1. Tạo project trên [supabase.com](https://supabase.com), mở **SQL Editor**, chạy [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql).
-   2. **Authentication → Sign In / Providers**: bật **Allow anonymous sign-ins** để mọi người vào nhóm chỉ bằng tên. **URL Configuration**: Site URL = `https://<tên-app>.vercel.app`, thêm `https://<tên-app>.vercel.app/**` vào Redirect URLs.
-   3. Trong Vercel → Settings → Environment Variables: thêm `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (lấy ở Supabase → Project Settings → API Keys), rồi Redeploy.
-   4. (Tuỳ chọn) Đăng nhập Google: bật provider Google trong Supabase với Client ID/Secret từ Google Cloud Console, rồi thêm `NEXT_PUBLIC_ENABLE_GOOGLE=1` trên Vercel.
-3. (Tuỳ chọn) Thêm `ANTHROPIC_API_KEY` để bật AI gợi ý lộ trình thật; không có khoá thì trả về lộ trình mẫu.
+</details>
 
-## Cấu trúc
+## 📂 Project Structure
 
-```
+```text
 src/
-  app/                  Next.js App Router: /, /login, /home, /create, /s/[code], /s/[code]/recap, /r/[code], /api/suggest-route
-  components/           UI theo design system "Tagalong Dark Pulse"; live/ là màn hình trong phiên
-  hooks/useLiveSession  Trung tâm của phiên: realtime, GPS, gửi bù, cảnh báo, điểm dừng, demo
-  lib/                  Logic thuần (geo, separation, stops, adaptive) + test, Supabase, realtime, IndexedDB
-supabase/migrations/    Schema, RLS, job xoá dữ liệu sau 24 giờ
+├── app/                   # Routes: /, /login, /home, /create, /s/[code], /s/[code]/recap, /r/[code], /api/suggest-route
+├── components/            # UI ("Tagalong Dark Pulse" design system); live/ = in-session screens
+├── hooks/useLiveSession   # Heart of a session: realtime, GPS, backfill, alerts, stops
+└── lib/                   # Pure logic (geo, separation, stops, adaptive) + tests, Supabase, IndexedDB
+supabase/migrations/       # Schema, RLS policies, 24h data cleanup job
+docs/SRS.md                # Software Requirements Specification
 ```
 
-## Giới hạn đã biết
+## 🧭 Known Limitations & Roadmap
 
-- **Trình duyệt ngừng lấy vị trí khi tắt màn hình.** Chế độ bỏ túi, gửi bù và trạng thái "đã thoát app" là cách xử lý trong v1; vị trí chạy nền thật sẽ làm sau bằng Capacitor (issue #36).
-- Thông báo đẩy khi trang đã đóng (Web Push từ máy chủ) chưa làm; hiện thông báo chạy khi trang còn mở. iPhone cần "Thêm vào màn hình chính".
-- Kênh realtime đang là kênh broadcast công khai theo mã nhóm; ai có mã đều nghe được. Chuyển sang kênh riêng tư có RLS là việc tiếp theo.
-- Bản đồ nền dùng CARTO Dark Matter (miễn phí, cần ghi nguồn); dữ liệu địa điểm từ OpenStreetMap qua Photon.
+- [ ] **Background location:** browsers stop GPS when the screen is off. v1 works around this with pocket mode, backfill and "left app" states. True background tracking is planned via Capacitor (#36).
+- [ ] **Web Push** notifications when the page is closed. On iPhone the app must be added to the home screen.
+- [ ] **Private realtime channels** with RLS (currently broadcast per group code).
+
+## 👤 Author
+
+**Thắng Nguyễn** · [@VectorNguyen](https://github.com/VectorNguyen)
+Designed in Figma and built solo, from the SRS to deployment.
+
+<sub>Map tiles © CARTO, map data © OpenStreetMap contributors.</sub>
