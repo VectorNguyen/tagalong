@@ -1,0 +1,195 @@
+"use client";
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import { Avatar, FullScreenMessage, Icon, Spinner } from "@/components/ui";
+import { formatDistance } from "@/lib/geo";
+import { loadRecap, type Recap } from "@/lib/recap";
+import type { LocationPoint, Member } from "@/lib/types";
+
+const MapView = dynamic(() => import("@/components/MapView"), { ssr: false });
+
+function duration(ms: number) {
+  const h = Math.floor(ms / 3600_000);
+  const m = Math.round((ms % 3600_000) / 60_000);
+  return h ? `${h} giờ ${m} phút` : `${m} phút`;
+}
+
+/** Screen 08 + public share page D (FR-REC-01, 02). */
+export function RecapView({ code, publicView = false }: { code: string; publicView?: boolean }) {
+  const [recap, setRecap] = useState<Recap | null | undefined>(undefined);
+  const [progress, setProgress] = useState(1);
+  const [playing, setPlaying] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    loadRecap(code).then(setRecap).catch(() => setRecap(null));
+  }, [code]);
+
+  useEffect(() => {
+    if (!playing) return;
+    const id = setInterval(() => setProgress((p) => (p >= 1 ? (setPlaying(false), 1) : Math.min(1, p + 0.01))), 60);
+    return () => clearInterval(id);
+  }, [playing]);
+
+  const { members, tracks, now } = useMemo(() => {
+    if (!recap) return { members: [] as Member[], tracks: {} as Record<string, LocationPoint[]>, now: 0 };
+    const span = recap.endedAt - recap.startedAt;
+    const tr: Record<string, LocationPoint[]> = {};
+    const ms: Member[] = [];
+    for (const m of recap.members) {
+      const n = Math.max(1, Math.round(m.path.length * progress));
+      const pts = m.path.slice(0, n).map((p, i) => ({ ...p, t: recap.startedAt + (span * i) / Math.max(1, m.path.length - 1) }));
+      tr[m.id] = pts;
+      const last = pts[pts.length - 1];
+      ms.push({
+        id: m.id,
+        name: m.name,
+        color: m.color,
+        role: "member",
+        joinedAt: 0,
+        lastSeenAt: recap.endedAt,
+        appState: "active",
+        loc: last ? { ...last, t: recap.endedAt } : undefined,
+      });
+    }
+    return { members: ms, tracks: tr, now: recap.endedAt };
+  }, [recap, progress]);
+
+  if (recap === undefined) return <main className="flex min-h-dvh items-center justify-center"><Spinner /></main>;
+  if (recap === null)
+    return (
+      <FullScreenMessage
+        icon="route"
+        title="Chưa có recap"
+        body="Recap được tạo khi trưởng nhóm kết thúc chuyến đi. Ở bản dùng thử, recap chỉ lưu trên trình duyệt đã kết thúc chuyến."
+        action={<Link href="/home" className="text-lime">Về trang chủ</Link>}
+      />
+    );
+
+  const avg = recap.members.length ? recap.members.reduce((a, m) => a + m.distanceM, 0) / recap.members.length : 0;
+  const top = [...recap.members].sort((a, b) => b.distanceM - a.distanceM)[0];
+  const stats = [
+    [formatDistance(avg), "Quãng đường trung bình"],
+    [duration(recap.endedAt - recap.startedAt), "Thời gian"],
+    [`${recap.stopsReached}/${recap.stops.length || 0}`, "Điểm dừng đã qua"],
+    [`${recap.separations} lần`, "Có người tách nhóm"],
+  ];
+  const at = new Date(recap.startedAt + (recap.endedAt - recap.startedAt) * progress);
+
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-5xl flex-col gap-6 px-4 pb-safe pt-6 lg:px-8">
+      <header className="flex items-start gap-3">
+        <div className="flex-1">
+          <p className="text-[13px] uppercase text-2nd">{publicView ? "Recap chuyến đi · Tagalong" : "Kết thúc chuyến đi"}</p>
+          <h1 className="text-[28px] font-bold leading-tight lg:text-[34px]">{recap.name}</h1>
+        </div>
+        {!publicView && (
+          <Link href="/home" aria-label="Đóng" className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-high">
+            <Icon name="close" />
+          </Link>
+        )}
+      </header>
+
+      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+        <div className="relative h-[300px] overflow-hidden rounded-2xl bg-surface lg:h-[460px]">
+          <MapView members={members} stops={recap.stops} currentStop={recap.stops.length} tracks={tracks} now={now} trailWindowMs={Number.MAX_SAFE_INTEGER} padding={{ top: 40, bottom: 90, left: 40, right: 40 }} />
+          <div className="absolute inset-x-3 bottom-3 z-10 flex h-12 items-center gap-3 rounded-[14px] bg-bg/85 px-2.5 backdrop-blur">
+            <button
+              aria-label={playing ? "Tạm dừng" : "Phát lại"}
+              onClick={() => {
+                if (progress >= 1) setProgress(0);
+                setPlaying((p) => !p);
+              }}
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-on-surface text-on-lime"
+            >
+              <Icon name={playing ? "pause" : "play_arrow"} className="text-[20px]" fill />
+            </button>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.01}
+              value={progress}
+              onChange={(e) => {
+                setPlaying(false);
+                setProgress(Number(e.target.value));
+              }}
+              className="flex-1 accent-[var(--color-on-surface)]"
+              aria-label="Tua"
+            />
+            <span className="w-11 text-[13px] text-2nd">
+              {String(at.getHours()).padStart(2, "0")}:{String(at.getMinutes()).padStart(2, "0")}
+            </span>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-6">
+          <div className="grid grid-cols-2 gap-3">
+            {stats.map(([v, l]) => (
+              <div key={l} className="flex h-[72px] flex-col justify-center rounded-xl bg-surface-container px-4">
+                <span className="text-[22px] font-semibold">{v}</span>
+                <span className="text-[13px] text-2nd">{l}</span>
+              </div>
+            ))}
+          </div>
+          {recap.stops.length > 0 && (
+            <div>
+              <div className="px-4 pb-2 text-[13px] uppercase text-2nd">Các điểm dừng</div>
+              <ol className="overflow-hidden rounded-xl bg-surface-container">
+                {recap.stops.map((st, i) => (
+                  <li key={st.id} className="relative flex items-center gap-3 px-4 py-2.5">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-surface-high text-[13px] font-semibold">
+                      {i < recap.stopsReached ? <Icon name="check" className="text-[16px] text-lime" /> : i + 1}
+                    </span>
+                    <span>
+                      <span className="block text-[15px] font-semibold">{st.name}</span>
+                      <span className="block text-[13px] text-2nd">{[st.plannedAt, st.note].filter(Boolean).join(" · ")}</span>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+          {top && (
+            <div className="flex items-center gap-3 rounded-xl bg-surface-container px-4 py-3">
+              <Avatar name={top.name} color={top.color} size={36} />
+              <span className="flex-1 text-[15px]">
+                <b>{top.name}</b> đi nhiều nhất
+              </span>
+              <span className="text-[15px] font-semibold">{formatDistance(top.distanceM)}</span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="mt-auto flex flex-col gap-3 pb-2">
+        {publicView ? (
+          <Link href="/" className="flex h-[50px] items-center justify-center rounded-xl bg-lime text-[17px] font-semibold text-on-lime">
+            Mở Tagalong
+          </Link>
+        ) : (
+          <div className="flex gap-3">
+            <button
+              onClick={async () => {
+                const url = `${window.location.origin}/r/${code}`;
+                if (navigator.share) await navigator.share({ title: recap.name, url }).catch(() => {});
+                else {
+                  await navigator.clipboard.writeText(url).catch(() => {});
+                  setCopied(true);
+                }
+              }}
+              className="flex h-[50px] flex-1 items-center justify-center rounded-xl bg-lime text-[17px] font-semibold text-on-lime"
+            >
+              {copied ? "Đã chép link" : "Chia sẻ"}
+            </button>
+            <Link href="/home" className="flex h-[50px] flex-1 items-center justify-center rounded-xl bg-surface-high text-[17px] font-semibold">
+              Về trang chủ
+            </Link>
+          </div>
+        )}
+        <p className="text-center text-[13px] text-3rd">Dữ liệu vị trí tự xoá sau 24 giờ. Recap chỉ giữ đường đi đã rút gọn, không giữ toạ độ thô.</p>
+      </div>
+    </main>
+  );
+}

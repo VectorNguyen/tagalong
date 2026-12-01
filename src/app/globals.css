@@ -1,0 +1,101 @@
+@import "tailwindcss";
+
+/* Design tokens: Stitch "Tagalong Dark Pulse" */
+@theme {
+  --color-bg: #0e0e10;
+  --color-surface: #131315;
+  --color-surface-low: #1b1b1d;
+  --color-surface-container: #1f1f21;
+  --color-surface-high: #2a2a2c;
+  --color-surface-highest: #353437;
+  --color-surface-bright: #39393b;
+  --color-on-surface: #e5e1e4;
+  --color-on-surface-variant: #c6c8b0;
+  --color-outline: #90937d;
+  --color-lime: #d2ef58;
+  --color-on-lime: #181e00;
+  --color-lime-dim: #b6d33e;
+  --color-danger: #ff6b5e;
+  --color-warn: #ffc857;
+  --color-ok: #7ee08a;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "SF Pro Text", sans-serif;
+
+  --radius-card: 0.75rem;
+  --radius-sheet: 1rem;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  background: var(--color-bg);
+  color: var(--color-on-surface);
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+body {
+  font-family: var(--font-sans);
+}
+
+.pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), 12px);
+}
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.text-2nd {
+  color: color-mix(in srgb, var(--color-on-surface) 60%, transparent);
+}
+.text-3rd {
+  color: color-mix(in srgb, var(--color-on-surface) 38%, transparent);
+}
+
+.material-symbols-outlined {
+  font-family: "Material Symbols Outlined";
+  font-weight: normal;
+  font-style: normal;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  direction: ltr;
+  -webkit-font-smoothing: antialiased;
+  font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+/* MapLibre tweaks */
+.maplibregl-ctrl-attrib {
+  background: rgba(14, 14, 16, 0.7) !important;
+  color: rgba(229, 225, 228, 0.6) !important;
+  font-size: 10px !important;
+}
+.maplibregl-ctrl-attrib a {
+  color: rgba(229, 225, 228, 0.7) !important;
+}
+
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+.pulse-ring {
+  animation: pulse-ring 2s ease-out infinite;
+}
