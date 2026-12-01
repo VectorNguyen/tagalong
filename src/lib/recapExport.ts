@@ -63,6 +63,40 @@ export function downloadBlob(blob: Blob, filename: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/** Web Mercator, normalised to 0..1 at zoom 0. */
+export function mercator(p: { lat: number; lng: number }): [number, number] {
+  const s = Math.sin((Math.max(-85, Math.min(85, p.lat)) * Math.PI) / 180);
+  return [(p.lng + 180) / 360, 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)];
+}
+
+/** Centre + fractional zoom that fit `pts` in a w×h (CSS px) view with `pad` px margins. */
+export function fitView(pts: { lat: number; lng: number }[], w: number, h: number, pad: number) {
+  const m = pts.map(mercator);
+  const xs = m.map((p) => p[0]);
+  const ys = m.map((p) => p[1]);
+  const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const span = Math.max((maxX - minX) / (w - pad * 2), (maxY - minY) / (h - pad * 2), 1e-12);
+  const zoom = Math.min(18, Math.max(1, Math.log2(1 / (256 * span))));
+  const cx = (minX + maxX) / 2;
+  const cy = (minY + maxY) / 2;
+  const lng = cx * 360 - 180;
+  const lat = (Math.atan(Math.sinh(Math.PI * (1 - 2 * cy))) * 180) / Math.PI;
+  return { cx, cy, zoom, lat, lng };
+}
+
+async function loadBasemap(lat: number, lng: number, zoom: number, w: number, h: number): Promise<HTMLImageElement | null> {
+  try {
+    const r = await fetch(`/api/static-map?lat=${lat}&lng=${lng}&zoom=${zoom}&w=${w}&h=${h}`);
+    if (!r.ok) return null;
+    const img = new Image();
+    img.src = URL.createObjectURL(await r.blob());
+    await img.decode();
+    return img;
+  } catch {
+    return null;
+  }
+}
+
 function duration(ms: number) {
   const h = Math.floor(ms / 3600_000);
   const m = Math.round((ms % 3600_000) / 60_000);
@@ -105,16 +139,22 @@ export async function renderRecapImage(r: Recap): Promise<Blob> {
   g.fill();
   const pts = [...r.members.flatMap((m) => m.path), ...r.stops];
   if (pts.length) {
-    const lat0 = pts.reduce((a, p) => a + p.lat, 0) / pts.length;
-    const kx = Math.cos((lat0 * Math.PI) / 180);
-    const xs = pts.map((p) => p.lng * kx);
-    const ys = pts.map((p) => p.lat);
-    const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-    const pad = 70;
-    const s = Math.min((box.w - pad * 2) / Math.max(maxX - minX, 1e-5), (box.h - pad * 2) / Math.max(maxY - minY, 1e-5));
-    const ox = box.x + (box.w - (maxX - minX) * s) / 2;
-    const oy = box.y + (box.h - (maxY - minY) * s) / 2;
-    const P = (p: { lat: number; lng: number }) => [ox + (p.lng * kx - minX) * s, oy + (maxY - p.lat) * s] as const;
+    // the map image is requested at half size with scaleFactor 2, so 1 map px = 2 canvas px
+    const v = fitView(pts, box.w / 2, box.h / 2, 40);
+    const k = 256 * 2 ** v.zoom * 2;
+    const P = (p: { lat: number; lng: number }) => {
+      const [x, y] = mercator(p);
+      return [box.x + box.w / 2 + (x - v.cx) * k, box.y + box.h / 2 + (y - v.cy) * k] as const;
+    };
+    const base = await loadBasemap(v.lat, v.lng, v.zoom, box.w / 2, box.h / 2);
+    if (base) {
+      g.save();
+      g.beginPath();
+      g.roundRect(box.x, box.y, box.w, box.h, 32);
+      g.clip();
+      g.drawImage(base, box.x, box.y, box.w, box.h);
+      g.restore();
+    }
 
     g.lineCap = "round";
     g.lineJoin = "round";
