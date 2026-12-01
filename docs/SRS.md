@@ -1,6 +1,7 @@
 # Tagalong — Đặc tả yêu cầu phần mềm (SRS)
 
-> Phiên bản 0.1 (bản nháp) · 01/12/2026 · Tác giả: Vector Nguyễn
+> Phiên bản 0.2 (bản nháp) · 01/12/2026 · Tác giả: Vector Nguyễn
+> Thay đổi so với 0.1: v1 chỉ làm **web app trên Vercel**; bỏ app Android khỏi v1 (chuyển sang giai đoạn sau với Capacitor); thêm chế độ bỏ túi, ghi vị trí offline và trạng thái "đã thoát app".
 > Thiết kế: [Figma – page "v2 – iOS style"](https://www.figma.com/design/7Ap7I93q1pt6Vz74TBngbL)
 
 ---
@@ -13,10 +14,9 @@ Tài liệu mô tả các yêu cầu chức năng và phi chức năng cho phiê
 ### 1.2 Phạm vi sản phẩm
 Tagalong cho phép một nhóm (tối đa 20 người) tạo một **phiên đi chơi** có thời hạn, theo dõi vị trí của nhau theo thời gian thực, đi theo một **lộ trình nhiều điểm dừng** đã lên kế hoạch trước, nhận **cảnh báo khi có người tách nhóm**, nhắn tin trong nhóm, và xem **recap** khi kết thúc. Dữ liệu vị trí chỉ tồn tại trong phiên và tự xoá sau 24 giờ.
 
-Sản phẩm gồm:
-- **Ứng dụng Android** (Expo / React Native): gửi vị trí kể cả khi tắt màn hình, cảnh báo, thông báo.
-- **Web app** (cùng mã nguồn Expo, deploy Vercel): lên lộ trình, tham gia và xem nhóm qua link, trang recap chia sẻ.
-- iOS: ngoài phạm vi v1 (xem mục 7).
+Sản phẩm v1 là **một web app** (Next.js, deploy trên Vercel), dùng trên trình duyệt điện thoại và máy tính, cài được lên màn hình chính dưới dạng PWA. Không cần tải từ Google Play hay App Store.
+
+Giới hạn đã biết của nền tảng web: trình duyệt **ngừng lấy vị trí khi tắt màn hình hoặc chuyển sang app khác**. v1 xử lý giới hạn này bằng chế độ bỏ túi, ghi vị trí offline và trạng thái "đã thoát app" (mục 3.3). Vị trí chạy nền thật sẽ làm ở giai đoạn sau bằng cách đóng gói chính web app thành app Android với Capacitor (mục 7).
 
 ### 1.3 Định nghĩa
 | Thuật ngữ | Ý nghĩa |
@@ -27,7 +27,10 @@ Sản phẩm gồm:
 | Điểm dừng | Một địa điểm trong lộ trình, có giờ hẹn và ghi chú |
 | Điểm đang tới | Điểm dừng đầu tiên chưa hoàn thành; là điểm tập trung mặc định khi có người lạc |
 | Tâm nhóm | Trung vị toạ độ của các thành viên đang online, dùng để tính khoảng cách tách nhóm |
-| Mất sóng (stale) | Thành viên không gửi được vị trí mới trong hơn 60 giây |
+| Mất sóng (stale) | Thành viên không gửi được vị trí mới trong hơn 60 giây mà không báo thoát app |
+| Đã thoát app | Thành viên tắt màn hình hoặc rời trang; trình duyệt đã báo trước khi ngừng gửi vị trí |
+| Chế độ bỏ túi | Màn hình đen tối giản, giữ màn hình sáng để trình duyệt tiếp tục lấy vị trí khi điện thoại trong túi |
+| Gửi bù | Gửi lên server các vị trí đã ghi trên máy trong lúc mất mạng |
 | Recap | Bản tổng kết sau phiên: replay đường đi, thống kê |
 
 ---
@@ -45,7 +48,9 @@ Các ứng dụng chia sẻ vị trí hiện có (Find My, Google Maps, Bump, Za
 | Người xem | Người không trong nhóm (bố mẹ, người đến muộn) | Xem nhóm qua link web, không cần cài app |
 
 ### 2.3 Ràng buộc
-- C-01: Web không gửi được vị trí khi tắt màn hình; tính năng chạy nền chỉ có trên app.
+- C-01: Trình duyệt không cho web lấy vị trí khi tắt màn hình hoặc chạy nền; Service Worker không truy cập được GPS.
+- C-05: Thông báo đẩy trên web: Android Chrome hỗ trợ; iPhone chỉ nhận khi người dùng đã thêm web app vào màn hình chính.
+- C-06: Vercel không giữ kết nối WebSocket lâu dài; phần realtime dùng Supabase Realtime.
 - C-02: Dùng gói miễn phí của Supabase ở giai đoạn đầu (giới hạn kết nối realtime đồng thời và số tin nhắn mỗi tháng).
 - C-03: Một người phát triển, thời gian dự kiến 8–10 tuần.
 - C-04: Giao diện tiếng Việt là chính.
@@ -54,9 +59,10 @@ Các ứng dụng chia sẻ vị trí hiện có (Find My, Google Maps, Bump, Za
 - A-01: Người dùng có tài khoản Google.
 - A-02: Thành viên cấp quyền vị trí trong suốt phiên.
 - A-03: Phần lớn phiên kéo dài dưới 6 giờ và có dưới 15 người.
+- A-04: Trong lúc di chuyển, người dùng sẵn sàng để trang mở (bình thường hoặc ở chế độ bỏ túi).
 
 ### 2.5 Công nghệ dự kiến
-Expo (React Native + React Native Web, TypeScript) · Supabase (Auth, Postgres, Realtime Broadcast/Presence, Edge Functions, pg_cron) · Bản đồ: MapLibre/react-native-maps · Địa điểm: API tìm kiếm địa điểm · AI: LLM API qua Edge Function · Deploy web: Vercel · Build app: EAS.
+Next.js (App Router, TypeScript) · PWA (manifest, Service Worker) · Supabase (Auth, Postgres, Realtime Broadcast/Presence, Edge Functions, pg_cron) · MapLibre GL JS · Geolocation API, Screen Wake Lock API, Page Visibility API, IndexedDB, Background Sync, Web Push · Địa điểm: API tìm kiếm địa điểm · AI: LLM API qua Edge Function · Deploy: Vercel. Giai đoạn sau: Capacitor cho app Android.
 
 ---
 
@@ -89,25 +95,28 @@ Mức ưu tiên theo MoSCoW: **M** = Must (bắt buộc cho v1), **S** = Should,
 ### 3.3 Vị trí (LOC)
 | ID | Yêu cầu | Ưu tiên | Màn hình |
 |---|---|---|---|
-| FR-LOC-01 | Khi app/web mở, gửi vị trí lên kênh realtime của phiên | M | 05 |
-| FR-LOC-02 | App Android tiếp tục gửi vị trí khi tắt màn hình hoặc chạy nền, có thông báo thường trực "Đang chia sẻ vị trí" | M | 05 |
-| FR-LOC-03 | Tần suất gửi thích ứng: 30–60 s khi đứng gần nhóm hoặc đứng yên; 5–10 s khi cách tâm nhóm quá 70% ngưỡng hoặc đang di chuyển nhanh | S | — |
+| FR-LOC-01 | Khi trang mở, theo dõi vị trí bằng `watchPosition` và gửi lên kênh realtime của phiên | M | 05 |
+| FR-LOC-02 | **Chế độ bỏ túi**: giữ màn hình sáng bằng Screen Wake Lock, hiển thị màn đen tối giản ("Đang chia sẻ vị trí · chạm để mở") để tiếp tục lấy vị trí và tiết kiệm pin trên màn OLED; tự đề nghị bật khi phiên bắt đầu | M | 05c |
+| FR-LOC-03 | Tần suất gửi thích ứng: 3–5 s khi đang di chuyển hoặc cách tâm nhóm quá 70% ngưỡng; 30 s khi đứng yên | S | — |
 | FR-LOC-04 | Bản đồ hiển thị avatar từng thành viên theo màu riêng; vị trí của mình có viền lime | M | 05 |
 | FR-LOC-05 | Thành viên không cập nhật quá 60 s hiển thị mờ kèm nhãn "Mất sóng · X ph trước" tại vị trí cuối cùng | M | 05 |
 | FR-LOC-06 | Hiển thị vòng sai số GPS khi độ chính xác kém hơn 30 m | S | 05 |
 | FR-LOC-07 | Hiển thị vệt đường 15 phút gần nhất của mỗi người (mờ), vệt của người đang chọn đậm | S | 05 |
 | FR-LOC-08 | Danh sách thành viên sắp theo khoảng cách tới mình, xa nhất ở trên, kèm % pin; cảnh báo pin dưới 20% | M | 05 |
 | FR-LOC-09 | Thành viên có thể "tạm ẩn" vị trí; cả nhóm thấy trạng thái tạm ẩn | S | 05 |
-| FR-LOC-10 | Khi mất mạng, lưu vị trí cục bộ và gửi bù khi có mạng lại | S | — |
+| FR-LOC-10 | Khi mất mạng, ghi từng vị trí (kèm thời điểm) vào IndexedDB; có mạng lại thì gửi bù theo lô, giữ đúng thứ tự thời gian; trên trình duyệt hỗ trợ, dùng Background Sync để gửi bù cả khi đã đóng tab | M | — |
+| FR-LOC-11 | Khi trang bị ẩn (`visibilitychange`), gửi trạng thái "đã thoát app"; người khác thấy nhãn "Đã thoát app · X ph trước", phân biệt với "Mất sóng" | M | 05 |
+| FR-LOC-12 | Khi trang hiện lại, lấy và gửi vị trí ngay lập tức, không chờ chu kỳ tiếp theo | M | — |
 
 ### 3.4 Cảnh báo tách nhóm (ALR)
 | ID | Yêu cầu | Ưu tiên | Màn hình |
 |---|---|---|---|
-| FR-ALR-01 | Khi khoảng cách từ một thành viên tới tâm nhóm vượt ngưỡng liên tục 30 s, cả nhóm nhận cảnh báo (banner + thông báo đẩy) | M | 06 |
-| FR-ALR-02 | Người bị tách nhận thông báo riêng kèm hướng về điểm đang tới | M | 06 |
+| FR-ALR-01 | Khi khoảng cách từ một thành viên tới tâm nhóm vượt ngưỡng liên tục 30 s, cả nhóm nhận cảnh báo (banner trong trang + Web Push nếu đã cho phép). Việc tính toán chạy trên máy của các thành viên đang mở trang; chỉ một máy (trưởng nhóm, hoặc người vào sớm nhất đang online) phát sự kiện để tránh trùng | M | 06 |
+| FR-ALR-02 | Người bị tách nhận thông báo riêng kèm hướng về điểm đang tới (nếu trang đang mở hoặc đã bật Web Push) | M | 06 |
 | FR-ALR-03 | Từ cảnh báo: chỉ đường tới người đó, gọi điện, "gọi về" (rung máy người đó) | S | 06 |
 | FR-ALR-04 | Không gửi lại cảnh báo cho cùng một người trong 5 phút, trừ khi khoảng cách tăng thêm 100 m | M | — |
-| FR-ALR-05 | Thành viên đang mất sóng không kích hoạt cảnh báo tách nhóm (tránh báo sai) | M | — |
+| FR-ALR-05 | Thành viên đang mất sóng hoặc đã thoát app không kích hoạt cảnh báo tách nhóm (tránh báo sai) | M | — |
+| FR-ALR-06 | Xin quyền Web Push sau khi người dùng vào phiên lần đầu, kèm hướng dẫn "Thêm vào màn hình chính" cho iPhone | S | 04 |
 
 ### 3.5 Lộ trình nhiều điểm dừng (ROUTE)
 | ID | Yêu cầu | Ưu tiên | Màn hình |
@@ -155,9 +164,10 @@ Mức ưu tiên theo MoSCoW: **M** = Must (bắt buộc cho v1), **S** = Should,
 ### 3.10 Web (WEB)
 | ID | Yêu cầu | Ưu tiên | Màn hình |
 |---|---|---|---|
-| FR-WEB-01 | Trang giới thiệu (landing) có demo và link tải APK | M | W1 |
-| FR-WEB-02 | Mở link mời trên trình duyệt: xem bản đồ nhóm ở chế độ chỉ xem, không cần cài app | S | W2 |
-| FR-WEB-03 | Lên lộ trình trên web (màn hình rộng) | S | 03a |
+| FR-WEB-01 | Trang giới thiệu (landing) có demo, nút mở web app và hướng dẫn thêm vào màn hình chính | M | W1 |
+| FR-WEB-02 | Người chưa đăng nhập mở link mời: xem bản đồ nhóm ở chế độ chỉ xem, có nút "Tham gia nhóm" | S | W2 |
+| FR-WEB-03 | Giao diện responsive: điện thoại theo màn 01–08, máy tính có bố cục sidebar + bản đồ (lên lộ trình thoải mái hơn) | S | 03a, W2 |
+| FR-WEB-04 | PWA: có manifest, icon, cài được lên màn hình chính, mở toàn màn hình | M | — |
 
 ### 3.11 Dữ liệu và quyền riêng tư (PRIV)
 | ID | Yêu cầu | Ưu tiên |
@@ -174,9 +184,9 @@ Mức ưu tiên theo MoSCoW: **M** = Must (bắt buộc cho v1), **S** = Should,
 | ID | Loại | Yêu cầu | Cách đo |
 |---|---|---|---|
 | NFR-01 | Hiệu năng | Vị trí mới hiển thị trên máy người khác trong ≤ 2 s (p95) trên mạng 4G | Log thời gian gửi/nhận trong buổi test thực tế |
-| NFR-02 | Pin | App chạy nền tiêu tốn ≤ 8% pin mỗi giờ trên máy Android tầm trung | Đo 2 giờ ở phố đi bộ Nguyễn Huệ |
-| NFR-03 | Khả dụng | Màn bản đồ mở trong ≤ 3 s sau khi vào phiên | Đo trên thiết bị thật |
-| NFR-04 | Chịu lỗi | Mất mạng ≤ 5 phút không làm mất phiên; app tự kết nối lại | Bật/tắt chế độ máy bay khi test |
+| NFR-02 | Pin | Ở chế độ bỏ túi, tiêu tốn ≤ 12% pin mỗi giờ trên máy Android tầm trung màn OLED (mục tiêu ban đầu, điều chỉnh sau khi đo) | Đo 2 giờ ở phố đi bộ Nguyễn Huệ |
+| NFR-03 | Khả dụng | Màn bản đồ mở trong ≤ 3 s sau khi vào phiên trên 4G; Lighthouse PWA đạt yêu cầu cài đặt | Đo trên thiết bị thật, Lighthouse |
+| NFR-04 | Chịu lỗi | Mất mạng ≤ 10 phút (trang vẫn mở) không làm mất điểm vị trí nào; tự kết nối lại và gửi bù | Bật/tắt chế độ máy bay khi test, so số điểm ghi và số điểm lên server |
 | NFR-05 | Quy mô | Hỗ trợ đồng thời ít nhất 10 phiên × 10 người trong gói miễn phí | Tính toán theo giới hạn realtime |
 | NFR-06 | Bảo mật | Mọi kết nối dùng HTTPS/WSS; khoá bí mật chỉ nằm ở Edge Function | Review mã |
 | NFR-07 | Dễ dùng | Người mới vào được nhóm trong ≤ 30 s kể từ khi quét QR; vùng chạm tối thiểu 44×44 | Test với 5 người chưa dùng |
@@ -190,9 +200,9 @@ Mức ưu tiên theo MoSCoW: **M** = Must (bắt buộc cho v1), **S** = Should,
 ```
 profiles      (id, display_name, avatar_url, created_at)
 sessions      (id, name, join_code, owner_id, alert_radius_m, starts_at, ends_at, status, created_at)
-members       (session_id, user_id, color, role, joined_at, left_at, hidden)
+members       (session_id, user_id, color, role, joined_at, left_at, hidden, app_state[active|left_app], last_seen_at)
 stops         (id, session_id, position, name, lat, lng, planned_at, note, status, arrived_at)
-locations     (id, session_id, user_id, lat, lng, accuracy_m, battery_pct, recorded_at)   -- xoá sau 24h
+locations     (id, session_id, user_id, lat, lng, accuracy_m, battery_pct, recorded_at, source[live|backfill])   -- xoá sau 24h
 messages      (id, session_id, user_id, kind[text|quick|system], body, created_at)       -- xoá sau 24h
 recaps        (session_id, share_slug, stats_json, path_summary_json, created_at)        -- không chứa toạ độ thô
 ```
@@ -215,7 +225,8 @@ recaps        (session_id, share_slug, stats_json, path_summary_json, created_at
 ---
 
 ## 7. Ngoài phạm vi v1
-- Ứng dụng iOS trên App Store (cần tài khoản Apple Developer).
+- **Vị trí khi tắt màn hình / chạy nền.** Giai đoạn sau: đóng gói web app thành app Android bằng Capacitor, thêm plugin vị trí chạy nền; dùng lại toàn bộ mã React.
+- Ứng dụng trên Google Play và App Store.
 - Đăng nhập Zalo.
 - Bluetooth để nhận biết người ở gần khi mất mạng.
 - Gửi ảnh, thả cảm xúc, trạng thái "đã xem" trong chat.
@@ -236,6 +247,7 @@ recaps        (session_id, share_slug, stats_json, path_summary_json, created_at
 | 04 Phòng chờ | FR-SES-02..06 |
 | 05 Bản đồ nhóm | FR-LOC-*, FR-ROLL-*, FR-ROUTE-04 |
 | 05b Chat nhóm | FR-CHAT-* |
+| 05c Chế độ bỏ túi | FR-LOC-02 |
 | 06 Cảnh báo tách nhóm | FR-ALR-* |
 | 07 Điểm dừng đang tới | FR-ROUTE-05..08 |
 | 08 Recap | FR-REC-* |
