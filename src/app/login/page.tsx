@@ -2,15 +2,16 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { Button, Icon, Logo } from "@/components/ui";
-import { signInDemo, signInWithGoogle } from "@/lib/auth";
-import { hasSupabase } from "@/lib/config";
+import { signInWithGoogle, signInWithName } from "@/lib/auth";
+import { googleAuthEnabled, hasSupabase } from "@/lib/config";
 
 function LoginInner() {
   const router = useRouter();
   const next = useSearchParams().get("next") || "/home";
   const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : "/home";
   const [name, setName] = useState("");
-  const [showDemo, setShowDemo] = useState(!hasSupabase);
+  const [showDemo, setShowDemo] = useState(!googleAuthEnabled);
+  const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
   return (
@@ -23,7 +24,7 @@ function LoginInner() {
 
       <div className="flex flex-col gap-3 pb-4">
         {err && <p className="rounded-xl bg-surface-container px-4 py-3 text-[15px] text-danger">{err}</p>}
-        {hasSupabase && (
+        {googleAuthEnabled && (
           <Button
             variant="primary"
             onClick={() => signInWithGoogle(safeNext).catch((e) => setErr(String(e.message ?? e)))}
@@ -34,15 +35,16 @@ function LoginInner() {
         {showDemo ? (
           <form
             className="flex flex-col gap-3 rounded-xl bg-surface-container p-3"
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault();
               if (!name.trim()) return setErr("Nhập tên để mọi người nhận ra bạn");
-              signInDemo(name);
+              setBusy(true);
+              await signInWithName(name);
               router.replace(safeNext);
             }}
           >
             <label className="text-[13px] text-2nd" htmlFor="name">
-              Dùng thử không cần tài khoản
+              {hasSupabase ? "Vào nhanh bằng tên, không cần tài khoản" : "Dùng thử không cần tài khoản"}
             </label>
             <input
               id="name"
@@ -53,8 +55,8 @@ function LoginInner() {
               placeholder="Tên hiển thị, ví dụ: Vector"
               className="h-11 rounded-[10px] bg-surface-high px-3 text-[17px] outline-none placeholder:text-3rd focus:ring-2 focus:ring-lime/50"
             />
-            <Button type="submit" variant={hasSupabase ? "secondary" : "primary"}>
-              Vào thử
+            <Button type="submit" variant={googleAuthEnabled ? "secondary" : "primary"} disabled={busy}>
+              {busy ? "Đang vào…" : hasSupabase ? "Tiếp tục" : "Vào thử"}
             </Button>
           </form>
         ) : (
@@ -64,9 +66,11 @@ function LoginInner() {
         )}
         <p className="flex items-start justify-center gap-1.5 text-center text-[13px] text-3rd">
           <Icon name="shield" className="mt-px text-[14px]" />
-          {hasSupabase
+          {googleAuthEnabled
             ? "Tên và ảnh đại diện lấy từ tài khoản Google, vào nhóm không cần nhập lại."
-            : "Bản này chưa kết nối máy chủ: nhóm và tin nhắn chỉ lưu trên trình duyệt này."}
+            : hasSupabase
+              ? "Tên chỉ dùng để nhóm nhận ra bạn. Vị trí tự xoá sau 24 giờ."
+              : "Bản này chưa kết nối máy chủ: nhóm và tin nhắn chỉ lưu trên trình duyệt này."}
         </p>
       </div>
     </main>
