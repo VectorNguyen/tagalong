@@ -131,3 +131,9 @@ language sql security definer set search_path = public as $$
 $$;
 
 select cron.schedule('tagalong-retention', '17 * * * *', $$select public.tagalong_retention()$$);
+
+-- ---------- API access (RLS above still decides which rows) ----------
+grant usage on schema public to anon, authenticated;
+grant select on public.sessions, public.stops, public.recaps to anon;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
