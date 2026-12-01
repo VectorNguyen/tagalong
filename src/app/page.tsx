@@ -113,7 +113,6 @@ export default function Landing() {
         </Link>
         <nav className="hidden gap-6 text-[15px] text-2nd md:flex">
           <a href="#tinh-nang">Tính năng</a>
-          <a href="#rieng-tu">Quyền riêng tư</a>
         </nav>
         <Link href="/login" className="rounded-lg bg-surface-high px-3.5 py-2 text-[14px] font-semibold">
           Đăng nhập
@@ -161,17 +160,6 @@ export default function Landing() {
               <p className="mt-2 text-[15px] leading-relaxed text-2nd">{f.body}</p>
             </div>
           ))}
-        </div>
-      </section>
-
-      <section id="rieng-tu" className="mx-auto max-w-6xl px-5 pb-20 lg:px-8">
-        <div className="rounded-2xl bg-surface-container p-6 sm:p-8">
-          <h2 className="text-[22px] font-semibold">Giới hạn của bản web, nói thẳng</h2>
-          <p className="mt-3 max-w-3xl text-[15px] leading-relaxed text-2nd">
-            Trình duyệt ngừng lấy vị trí khi bạn tắt màn hình. Vì vậy Tagalong có <b className="text-on-surface">chế độ bỏ túi</b> (giữ
-            màn hình sáng với màn đen tiết kiệm pin), <b className="text-on-surface">ghi vị trí khi mất mạng rồi gửi bù</b>, và báo
-            cho cả nhóm khi ai đó <b className="text-on-surface">đã thoát app</b> để không ai hiểu nhầm vị trí cũ là vị trí hiện tại.
-          </p>
         </div>
       </section>
 
