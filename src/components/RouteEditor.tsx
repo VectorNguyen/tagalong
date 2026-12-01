@@ -1,0 +1,318 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { Button, Icon, cx } from "./ui";
+import { DEFAULT_CENTER, MAX_STOPS } from "@/lib/config";
+import { uid } from "@/lib/ids";
+import { moveStop } from "@/lib/stops";
+import type { Stop } from "@/lib/types";
+
+export function StopList({
+  stops,
+  onChange,
+  current = -1,
+  editable = true,
+}: {
+  stops: Stop[];
+  onChange?: (s: Stop[]) => void;
+  current?: number;
+  editable?: boolean;
+}) {
+  const drag = useRef<number | null>(null);
+  return (
+    <ol className="overflow-hidden rounded-xl bg-surface-container">
+      {stops.map((s, i) => {
+        const st = current < 0 ? "next" : i < current ? "done" : i === current ? "current" : "next";
+        return (
+          <li
+            key={s.id}
+            draggable={editable}
+            onDragStart={() => (drag.current = i)}
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={() => {
+              if (drag.current != null && drag.current !== i) onChange?.(moveStop(stops, drag.current, i));
+              drag.current = null;
+            }}
+            className="relative flex min-h-[60px] items-center gap-3 px-4 py-2"
+          >
+            <span
+              className={cx(
+                "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold",
+                st === "current" ? "bg-on-surface text-on-lime" : "bg-surface-high",
+                st === "done" && "text-3rd",
+              )}
+            >
+              {st === "done" ? <Icon name="check" className="text-[16px]" /> : i + 1}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className={cx("block truncate text-[17px] font-semibold", st === "done" && "text-2nd")}>{s.name}</span>
+              <span className="block truncate text-[13px] text-2nd">
+                {[s.plannedAt, s.note].filter(Boolean).join(" · ") || "Chưa đặt giờ"}
+              </span>
+            </span>
+            {editable && (
+              <span className="flex items-center">
+                <button
+                  type="button"
+                  aria-label="Lên"
+                  disabled={i === 0}
+                  onClick={() => onChange?.(moveStop(stops, i, i - 1))}
+                  className="flex h-9 w-8 items-center justify-center text-3rd disabled:opacity-30"
+                >
+                  <Icon name="keyboard_arrow_up" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Xuống"
+                  disabled={i === stops.length - 1}
+                  onClick={() => onChange?.(moveStop(stops, i, i + 1))}
+                  className="flex h-9 w-8 items-center justify-center text-3rd disabled:opacity-30"
+                >
+                  <Icon name="keyboard_arrow_down" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Xoá điểm dừng"
+                  onClick={() => onChange?.(stops.filter((_, j) => j !== i))}
+                  className="flex h-9 w-8 items-center justify-center text-3rd hover:text-danger"
+                >
+                  <Icon name="close" className="text-[20px]" />
+                </button>
+                <Icon name="drag_handle" className="hidden cursor-grab text-3rd lg:inline-block" />
+              </span>
+            )}
+            {i < stops.length - 1 && <span className="absolute bottom-0 left-14 right-0 h-px bg-white/[0.08]" />}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+type Place = { name: string; sub: string; lat: number; lng: number };
+
+/** FR-ROUTE-02: search a place (OpenStreetMap / Photon), set time and note. */
+export function AddStopSheet({
+  onAdd,
+  onClose,
+  position,
+}: {
+  onAdd: (s: Stop) => void;
+  onClose: () => void;
+  position: number;
+}) {
+  const [q, setQ] = useState("");
+  const [results, setResults] = useState<Place[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [picked, setPicked] = useState<Place | null>(null);
+  const [time, setTime] = useState("");
+  const [note, setNote] = useState("");
+
+  useEffect(() => {
+    if (q.trim().length < 2) return setResults([]);
+    const ctl = new AbortController();
+    const id = setTimeout(async () => {
+      setLoading(true);
+      try {
+        const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=${DEFAULT_CENTER.lat}&lon=${DEFAULT_CENTER.lng}&limit=6`;
+        const res = await fetch(url, { signal: ctl.signal });
+        const json = (await res.json()) as {
+          features: { geometry: { coordinates: [number, number] }; properties: Record<string, string> }[];
+        };
+        setResults(
+          json.features.map((f) => ({
+            name: f.properties.name || f.properties.street || q,
+            sub: [f.properties.street, f.properties.district, f.properties.city].filter(Boolean).join(", "),
+            lat: f.geometry.coordinates[1],
+            lng: f.geometry.coordinates[0],
+          })),
+        );
+      } catch {
+        /* aborted or offline */
+      } finally {
+        setLoading(false);
+      }
+    }, 350);
+    return () => {
+      clearTimeout(id);
+      ctl.abort();
+    };
+  }, [q]);
+
+  return (
+    <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/60 sm:items-center" onClick={onClose}>
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="flex max-h-[90dvh] w-full max-w-md flex-col gap-4 overflow-y-auto rounded-t-2xl bg-bg p-4 pb-safe sm:rounded-2xl"
+      >
+        <div className="grid grid-cols-[72px_1fr_72px] items-center">
+          <button type="button" onClick={onClose} className="text-left text-[17px] text-lime">
+            Huỷ
+          </button>
+          <h2 className="text-center text-[17px] font-semibold">Thêm điểm dừng</h2>
+        </div>
+        <label className="flex h-9 items-center gap-2 rounded-[10px] bg-surface-container px-2.5">
+          <Icon name="search" className="text-[20px] text-3rd" />
+          <input
+            autoFocus
+            value={q}
+            onChange={(e) => {
+              setQ(e.target.value);
+              setPicked(null);
+            }}
+            placeholder="Tìm địa điểm, ví dụ: Bến Bạch Đằng"
+            className="flex-1 bg-transparent text-[17px] outline-none placeholder:text-3rd"
+          />
+          {loading && <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/20 border-t-lime" />}
+        </label>
+        {!picked && results.length > 0 && (
+          <div>
+            <div className="px-4 pb-2 text-[13px] uppercase text-2nd">Kết quả</div>
+            <ul className="overflow-hidden rounded-xl bg-surface-container">
+              {results.map((r, i) => (
+                <li key={i}>
+                  <button
+                    type="button"
+                    onClick={() => setPicked(r)}
+                    className="relative flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-surface-high"
+                  >
+                    <Icon name="location_on" className="text-lime" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[17px]">{r.name}</span>
+                      <span className="block truncate text-[13px] text-2nd">{r.sub}</span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <p className="px-4 pt-2 text-[12px] text-3rd">Dữ liệu địa điểm © OpenStreetMap</p>
+          </div>
+        )}
+        {picked && (
+          <div className="flex flex-col gap-4">
+            <div className="flex items-center gap-3 rounded-xl bg-surface-container px-4 py-3">
+              <Icon name="location_on" className="text-lime" />
+              <div className="min-w-0">
+                <div className="truncate text-[17px] font-semibold">{picked.name}</div>
+                <div className="truncate text-[13px] text-2nd">{picked.sub}</div>
+              </div>
+            </div>
+            <div>
+              <div className="px-4 pb-2 text-[13px] uppercase text-2nd">Thông tin điểm dừng</div>
+              <div className="overflow-hidden rounded-xl bg-surface-container">
+                <label className="relative flex min-h-11 items-center gap-3 px-4">
+                  <Icon name="schedule" className="text-lime" />
+                  <span className="flex-1 text-[17px]">Giờ đến dự kiến</span>
+                  <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="bg-transparent text-[17px] text-2nd outline-none" />
+                  <span className="absolute bottom-0 left-4 right-0 h-px bg-white/[0.08]" />
+                </label>
+                <label className="relative flex min-h-11 items-center gap-3 px-4">
+                  <Icon name="edit" className="text-lime" />
+                  <input
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                    maxLength={60}
+                    placeholder="Ghi chú, ví dụ: xem pháo hoa"
+                    className="flex-1 bg-transparent text-[17px] outline-none placeholder:text-3rd"
+                  />
+                  <span className="absolute bottom-0 left-4 right-0 h-px bg-white/[0.08]" />
+                </label>
+                <div className="flex min-h-11 items-center gap-3 px-4">
+                  <Icon name="conversion_path" className="text-lime" />
+                  <span className="flex-1 text-[17px]">Vị trí trong lộ trình</span>
+                  <span className="text-[17px] text-2nd">Điểm {position}</span>
+                </div>
+              </div>
+            </div>
+            <Button
+              variant="primary"
+              onClick={() => onAdd({ id: uid("s-"), name: picked.name, lat: picked.lat, lng: picked.lng, plannedAt: time || null, note: note || null })}
+            >
+              Thêm vào lộ trình
+            </Button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+type Suggestion = { stops: Stop[]; summary: string; source: "ai" | "sample" };
+
+/** FR-AI-01..03: describe the outing in one sentence, get 3–5 stops, edit before saving. */
+export function AISuggestSheet({ onUse, onClose }: { onUse: (s: Stop[]) => void; onClose: () => void }) {
+  const [prompt, setPrompt] = useState("Tối nay 6 người đi Quận 1, khoảng 200k/người, thích ăn vặt và chụp ảnh, bắt đầu 19:00.");
+  const [loading, setLoading] = useState(false);
+  const [res, setRes] = useState<Suggestion | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+
+  async function run() {
+    setLoading(true);
+    setErr(null);
+    try {
+      const r = await fetch("/api/suggest-route", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ prompt }),
+      });
+      const json = await r.json();
+      if (!r.ok) throw new Error(json.error || "Không gợi ý được");
+      setRes(json as Suggestion);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Không gợi ý được");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/60 sm:items-center" onClick={onClose}>
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="flex max-h-[92dvh] w-full max-w-md flex-col gap-4 overflow-y-auto rounded-t-2xl bg-bg p-4 pb-safe sm:rounded-2xl"
+      >
+        <div className="grid grid-cols-[72px_1fr_72px] items-center">
+          <button type="button" onClick={onClose} className="text-left text-[17px] text-lime">
+            Đóng
+          </button>
+          <h2 className="text-center text-[17px] font-semibold">Gợi ý bằng AI</h2>
+        </div>
+        <div>
+          <div className="px-4 pb-2 text-[13px] uppercase text-2nd">Mô tả buổi đi chơi</div>
+          <textarea
+            value={prompt}
+            onChange={(e) => setPrompt(e.target.value.slice(0, 400))}
+            rows={3}
+            className="w-full resize-none rounded-xl bg-surface-container p-4 text-[17px] outline-none focus:ring-2 focus:ring-lime/40"
+          />
+        </div>
+        {err && <p className="text-[15px] text-danger">{err}</p>}
+        {res && (
+          <div>
+            <div className="px-4 pb-2 text-[13px] uppercase text-2nd">Đề xuất · {res.stops.length} điểm dừng</div>
+            <StopList stops={res.stops} onChange={(stops) => setRes({ ...res, stops })} />
+            <p className="px-4 pt-2 text-[13px] text-2nd">{res.summary}</p>
+            <p className="px-4 pt-1 text-[13px] text-3rd">
+              {res.source === "ai"
+                ? "Gợi ý do AI tạo. Hãy kiểm tra giờ mở cửa và sửa lại trước khi lưu."
+                : "Chưa cấu hình khoá AI trên máy chủ, đây là lộ trình mẫu."}
+            </p>
+          </div>
+        )}
+        {res ? (
+          <div className="flex flex-col items-center gap-3">
+            <Button variant="primary" className="w-full" onClick={() => onUse(res.stops.slice(0, MAX_STOPS))}>
+              Dùng lộ trình này
+            </Button>
+            <button type="button" onClick={run} className="text-[17px] text-lime">
+              Gợi ý lại
+            </button>
+          </div>
+        ) : (
+          <Button variant="primary" onClick={run} disabled={loading || prompt.trim().length < 8}>
+            {loading ? "Đang gợi ý…" : "Gợi ý lộ trình"}
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
