@@ -54,7 +54,9 @@ const SAMPLE: OutStop[] = [
   },
 ];
 
-// Best-effort per-instance limiter (10 requests per IP per day).
+// Best-effort per-instance limiter: AI_DAILY_LIMIT requests per IP per day (default 30),
+// so strangers cannot drain the free AI quota.
+const DAILY_LIMIT = Math.max(1, Number(process.env.AI_DAILY_LIMIT) || 30);
 const hits = new Map<string, { day: string; n: number }>();
 function limited(ip: string): boolean {
   const day = new Date().toISOString().slice(0, 10);
@@ -64,7 +66,7 @@ function limited(ip: string): boolean {
     return false;
   }
   h.n += 1;
-  return h.n > 10;
+  return h.n > DAILY_LIMIT;
 }
 
 type GeoHit = Candidate;
@@ -156,11 +158,7 @@ export async function POST(req: Request) {
     req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
   if (limited(ip))
     return NextResponse.json(
-      {
-        error: en
-          ? "You have used all 10 suggestions for today"
-          : "Hôm nay bạn đã dùng hết 10 lượt gợi ý",
-      },
+      { error: "daily limit", limit: DAILY_LIMIT },
       { status: 429 },
     );
 
