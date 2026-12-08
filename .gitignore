@@ -43,3 +43,7 @@ next-env.d.ts
 # generated
 /public/maplibre-gl-worker.mjs
 !.env.example
+
+# playwright
+/test-results/
+/playwright-report/
