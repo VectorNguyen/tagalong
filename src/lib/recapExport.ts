@@ -1,5 +1,6 @@
 import { formatDistance } from "./geo";
 import type { Recap } from "./recap";
+import { tr } from "@/i18n";
 
 /** File-name-safe slug: "Đi Nguyễn Huệ!" → "di-nguyen-hue". */
 export function fileSlug(name: string): string {
@@ -100,7 +101,7 @@ async function loadBasemap(lat: number, lng: number, zoom: number, w: number, h:
 function duration(ms: number) {
   const h = Math.floor(ms / 3600_000);
   const m = Math.round((ms % 3600_000) / 60_000);
-  return h ? `${h} giờ ${m} phút` : `${m} phút`;
+  return h ? tr("{h} giờ {m} phút", { h, m }) : tr("{m} phút", { m });
 }
 
 /** 1080×1350 summary card (Instagram portrait). Draws routes on a plain canvas, no map tiles. */
@@ -190,10 +191,10 @@ export async function renderRecapImage(r: Recap): Promise<Blob> {
   // stats
   const avg = r.members.length ? r.members.reduce((a, m) => a + m.distanceM, 0) / r.members.length : 0;
   const stats: [string, string][] = [
-    [formatDistance(avg), "Quãng đường TB"],
-    [duration(r.endedAt - r.startedAt), "Thời gian"],
-    [`${r.stopsReached}/${r.stops.length}`, "Điểm dừng"],
-    [`${r.members.length} người`, "Cả nhóm"],
+    [formatDistance(avg), tr("Quãng đường TB")],
+    [duration(r.endedAt - r.startedAt), tr("Thời gian")],
+    [`${r.stopsReached}/${r.stops.length}`, tr("Điểm dừng")],
+    [tr("{n} người", { n: r.members.length }), tr("Cả nhóm")],
   ];
   const cw = (W - 128 - 24) / 2;
   stats.forEach(([v, l], i) => {
@@ -213,7 +214,7 @@ export async function renderRecapImage(r: Recap): Promise<Blob> {
 
   g.fillStyle = "rgba(229,225,228,0.38)";
   g.font = font(400, 24);
-  g.fillText(`${r.separations} lần có người tách nhóm · tagalong-one.vercel.app`, 64, H - 48);
+  g.fillText(`${tr("{n} lần có người tách nhóm", { n: r.separations })} · tagalong-one.vercel.app`, 64, H - 48);
 
   return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("toBlob failed"))), "image/png"));
 }

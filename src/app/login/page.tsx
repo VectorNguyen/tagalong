@@ -1,9 +1,10 @@
 "use client";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
-import { Button, Icon, Logo } from "@/components/ui";
+import { Button, Icon, LangToggle, Logo } from "@/components/ui";
 import { signInWithGoogle, signInWithName } from "@/lib/auth";
 import { googleAuthEnabled, hasSupabase } from "@/lib/config";
+import { tr } from "@/i18n";
 
 function LoginInner() {
   const router = useRouter();
@@ -15,11 +16,12 @@ function LoginInner() {
   const [err, setErr] = useState<string | null>(null);
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-between px-4 pb-safe pt-[18vh]">
+    <main className="mx-auto relative flex min-h-dvh max-w-md flex-col justify-between px-4 pb-safe pt-[18vh]">
+      <LangToggle className="absolute right-4 top-[max(env(safe-area-inset-top),16px)]" />
       <div className="flex flex-col gap-4">
         <Logo size={72} />
         <h1 className="text-[34px] font-bold">Tagalong</h1>
-        <p className="text-[17px] text-2nd">Đi chơi chỗ đông người, không ai bị lạc.</p>
+        <p className="text-[17px] text-2nd">{tr("Đi chơi chỗ đông người, không ai bị lạc.")}</p>
       </div>
 
       <div className="flex flex-col gap-3 pb-4">
@@ -29,7 +31,7 @@ function LoginInner() {
             variant="primary"
             onClick={() => signInWithGoogle(safeNext).catch((e) => setErr(String(e.message ?? e)))}
           >
-            Tiếp tục với Google
+            {tr("Tiếp tục với Google")}
           </Button>
         )}
         {showDemo ? (
@@ -37,14 +39,14 @@ function LoginInner() {
             className="flex flex-col gap-3 rounded-xl bg-surface-container p-3"
             onSubmit={async (e) => {
               e.preventDefault();
-              if (!name.trim()) return setErr("Nhập tên để mọi người nhận ra bạn");
+              if (!name.trim()) return setErr(tr("Nhập tên để mọi người nhận ra bạn"));
               setBusy(true);
               await signInWithName(name);
               router.replace(safeNext);
             }}
           >
             <label className="text-[13px] text-2nd" htmlFor="name">
-              {hasSupabase ? "Vào nhanh bằng tên, không cần tài khoản" : "Dùng thử không cần tài khoản"}
+              {hasSupabase ? tr("Vào nhanh bằng tên, không cần tài khoản") : tr("Dùng thử không cần tài khoản")}
             </label>
             <input
               id="name"
@@ -52,25 +54,25 @@ function LoginInner() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               maxLength={24}
-              placeholder="Tên hiển thị, ví dụ: Vector"
+              placeholder={tr("Tên hiển thị, ví dụ: Vector")}
               className="h-11 rounded-[10px] bg-surface-high px-3 text-[17px] outline-none placeholder:text-3rd focus:ring-2 focus:ring-lime/50"
             />
             <Button type="submit" variant={googleAuthEnabled ? "secondary" : "primary"} disabled={busy}>
-              {busy ? "Đang vào…" : hasSupabase ? "Tiếp tục" : "Vào thử"}
+              {busy ? tr("Đang vào…") : hasSupabase ? tr("Tiếp tục") : tr("Vào thử")}
             </Button>
           </form>
         ) : (
           <Button onClick={() => setShowDemo(true)} icon="person">
-            Dùng thử không cần tài khoản
+            {tr("Dùng thử không cần tài khoản")}
           </Button>
         )}
         <p className="flex items-start justify-center gap-1.5 text-center text-[13px] text-3rd">
           <Icon name="shield" className="mt-px text-[14px]" />
           {googleAuthEnabled
-            ? "Tên và ảnh đại diện lấy từ tài khoản Google, vào nhóm không cần nhập lại."
+            ? tr("Tên và ảnh đại diện lấy từ tài khoản Google, vào nhóm không cần nhập lại.")
             : hasSupabase
-              ? "Tên chỉ dùng để nhóm nhận ra bạn. Vị trí tự xoá sau 24 giờ."
-              : "Bản này chưa kết nối máy chủ: nhóm và tin nhắn chỉ lưu trên trình duyệt này."}
+              ? tr("Tên chỉ dùng để nhóm nhận ra bạn. Vị trí tự xoá sau 24 giờ.")
+              : tr("Bản này chưa kết nối máy chủ: nhóm và tin nhắn chỉ lưu trên trình duyệt này.")}
         </p>
       </div>
     </main>

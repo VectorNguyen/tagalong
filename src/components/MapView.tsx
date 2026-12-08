@@ -6,6 +6,7 @@ import { DEFAULT_CENTER, MAP_STYLE_URL } from "@/lib/config";
 import { minutesAgo, presenceOf } from "@/lib/presence";
 import { stopStatus } from "@/lib/stops";
 import type { LocationPoint, Member, Stop } from "@/lib/types";
+import { tr } from "@/i18n";
 
 type Props = {
   members: Member[];
@@ -232,9 +233,9 @@ export default function MapView({
       const ring = isMe ? "#d2ef58" : sep ? "#ff6b5e" : sel ? "#e5e1e4" : "#0e0e10";
       const label =
         pres === "stale"
-          ? `Mất sóng · ${minutesAgo(mem.loc.t, now)}`
+          ? tr("Mất sóng · {ago}", { ago: minutesAgo(mem.loc.t, now) })
           : pres === "left_app"
-            ? `Đã thoát app · ${minutesAgo(mem.lastSeenAt, now)}`
+            ? tr("Đã thoát app · {ago}", { ago: minutesAgo(mem.lastSeenAt, now) })
             : "";
       const letter = esc((mem.name.trim()[0] ?? "?").toUpperCase());
       const img = mem.avatarUrl ? safeUrl(mem.avatarUrl) : null;

@@ -1,11 +1,14 @@
+"use client";
 import Link from "next/link";
 import { DEMO_CODE } from "@/lib/config";
+import { tr } from "@/i18n";
+import { LangToggle } from "@/components/ui";
 
-const features = [
-  { icon: "qr_code_scanner", title: "Vào nhóm trong 10 giây", body: "Quét QR hoặc nhập mã 6 số là vào, không cần kết bạn hay nhập tên." },
-  { icon: "conversion_path", title: "Lộ trình nhiều điểm dừng", body: "Lên kế hoạch trước, cả nhóm luôn thấy điểm tiếp theo và ai đã tới." },
-  { icon: "notifications_active", title: "Cảnh báo tách nhóm", body: "Ai đi xa quá ngưỡng, cả nhóm và chính người đó đều biết ngay." },
-  { icon: "shield_lock", title: "Tự xoá sau 24 giờ", body: "Chỉ chia sẻ trong buổi đi chơi. Hết giờ tự tắt, dữ liệu tự xoá." },
+const features = () => [
+  { icon: "qr_code_scanner", title: tr("Vào nhóm trong 10 giây"), body: tr("Quét QR hoặc nhập mã 6 số là vào, không cần kết bạn hay nhập tên.") },
+  { icon: "conversion_path", title: tr("Lộ trình nhiều điểm dừng"), body: tr("Lên kế hoạch trước, cả nhóm luôn thấy điểm tiếp theo và ai đã tới.") },
+  { icon: "notifications_active", title: tr("Cảnh báo tách nhóm"), body: tr("Ai đi xa quá ngưỡng, cả nhóm và chính người đó đều biết ngay.") },
+  { icon: "shield_lock", title: tr("Tự xoá sau 24 giờ"), body: tr("Chỉ chia sẻ trong buổi đi chơi. Hết giờ tự tắt, dữ liệu tự xoá.") },
 ];
 
 function Sym({ n, className = "" }: { n: string; className?: string }) {
@@ -69,8 +72,8 @@ function PhonePreview() {
       <div className="absolute inset-x-3 top-8 flex items-center gap-2 rounded-2xl bg-surface-container/90 px-3 py-2.5 backdrop-blur">
         <span className="h-2 w-2 rounded-full bg-lime" />
         <div className="text-[12px] leading-tight">
-          <div className="font-semibold">Nguyễn Huệ giao thừa</div>
-          <div className="text-2nd">10 người · Đang tới điểm 2/4</div>
+          <div className="font-semibold">{tr("Nguyễn Huệ giao thừa")}</div>
+          <div className="text-2nd">{tr("10 người · Đang tới điểm 2/4")}</div>
         </div>
       </div>
       <div className="absolute inset-x-0 bottom-0 rounded-t-2xl bg-surface-container p-3">
@@ -78,14 +81,14 @@ function PhonePreview() {
         <div className="flex items-center gap-3 rounded-xl bg-surface-high p-3">
           <span className="flex h-7 w-7 items-center justify-center rounded-full bg-on-surface text-[12px] font-semibold text-on-lime">2</span>
           <div className="text-[13px] leading-tight">
-            <div className="font-semibold">Phố đi bộ Nguyễn Huệ</div>
-            <div className="text-2nd">Hẹn 20:45 · cách 180 m</div>
+            <div className="font-semibold">{tr("Phố đi bộ Nguyễn Huệ")}</div>
+            <div className="text-2nd">{tr("Hẹn 20:45 · cách 180 m")}</div>
           </div>
         </div>
         <div className="mt-3 flex justify-around text-[11px] text-2nd">
           {[
-            ["checklist", "Điểm danh"],
-            ["conversion_path", "Lộ trình"],
+            ["checklist", tr("Điểm danh")],
+            ["conversion_path", tr("Lộ trình")],
             ["chat", "Chat"],
           ].map(([i, l]) => (
             <div key={l} className="flex flex-col items-center gap-1">
@@ -112,48 +115,48 @@ export default function Landing() {
           <span className="text-[18px] font-semibold">Tagalong</span>
         </Link>
         <nav className="hidden gap-6 text-[15px] text-2nd md:flex">
-          <a href="#tinh-nang">Tính năng</a>
+          <a href="#tinh-nang">{tr("Tính năng")}</a>
         </nav>
+        <LangToggle />
         <Link href="/login" className="rounded-lg bg-surface-high px-3.5 py-2 text-[14px] font-semibold">
-          Đăng nhập
+          {tr("Đăng nhập")}
         </Link>
       </header>
 
       <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-16 pt-8 lg:grid-cols-[1fr_auto] lg:px-8 lg:pt-16">
         <div className="max-w-xl">
           <span className="inline-flex rounded-full bg-surface-container px-3 py-1 text-[13px] text-2nd">
-            Miễn phí · Chạy trên trình duyệt
+            {tr("Miễn phí · Chạy trên trình duyệt")}
           </span>
           <h1 className="mt-6 text-[40px] font-bold leading-[1.08] tracking-tight sm:text-[56px]">
-            Đi chơi chỗ đông người,
+            {tr("Đi chơi chỗ đông người,")}
             <br />
-            không ai bị lạc.
+            {tr("không ai bị lạc.")}
           </h1>
           <p className="mt-5 text-[18px] leading-relaxed text-2nd sm:text-[20px]">
-            Tạo nhóm bằng QR, đi theo lộ trình nhiều điểm dừng và nhận cảnh báo khi có người tách nhóm. Vị trí chỉ chia sẻ trong
-            buổi đi chơi và tự xoá sau 24 giờ.
+            {tr("Tạo nhóm bằng QR, đi theo lộ trình nhiều điểm dừng và nhận cảnh báo khi có người tách nhóm. Vị trí chỉ chia sẻ trong buổi đi chơi và tự xoá sau 24 giờ.")}
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link href="/home" className="inline-flex h-[50px] items-center rounded-xl bg-lime px-6 text-[17px] font-semibold text-on-lime">
-              Mở web app
+              {tr("Mở web app")}
             </Link>
             <Link
               href={`/s/${DEMO_CODE}`}
               className="inline-flex h-[50px] items-center gap-2 rounded-xl bg-surface-high px-6 text-[17px] font-semibold"
             >
               <Sym n="play_circle" className="text-[20px]" />
-              Xem demo
+              {tr("Xem demo")}
             </Link>
           </div>
-          <p className="mt-4 text-[13px] text-3rd">Không cần cài đặt. Thêm vào màn hình chính để dùng như app.</p>
+          <p className="mt-4 text-[13px] text-3rd">{tr("Không cần cài đặt. Thêm vào màn hình chính để dùng như app.")}</p>
         </div>
         <PhonePreview />
       </section>
 
       <section id="tinh-nang" className="mx-auto max-w-6xl px-5 pb-16 lg:px-8">
-        <h2 className="text-[28px] font-bold sm:text-[32px]">Làm cho đúng một việc: không lạc nhau</h2>
+        <h2 className="text-[28px] font-bold sm:text-[32px]">{tr("Làm cho đúng một việc: không lạc nhau")}</h2>
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {features.map((f) => (
+          {features().map((f) => (
             <div key={f.title} className="rounded-2xl bg-surface-container p-6">
               <Sym n={f.icon} className="text-[28px] text-lime" />
               <h3 className="mt-4 text-[18px] font-semibold">{f.title}</h3>
@@ -164,7 +167,7 @@ export default function Landing() {
       </section>
 
       <footer className="mx-auto max-w-6xl px-5 pb-10 text-[13px] text-3rd lg:px-8">
-        © 2026 Tagalong · Dự án cá nhân của Vector Nguyễn ·{" "}
+        © 2026 Tagalong · {tr("Dự án cá nhân của Vector Nguyễn")} ·{" "}
         <a className="underline" href="https://github.com/VectorNguyen/tagalong">
           GitHub
         </a>

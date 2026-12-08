@@ -64,3 +64,14 @@ test("roll call collects 'có mặt' answers from live members", async ({ page }
   await expect(shown(page.getByText(/Điểm danh \d+\/10/))).toBeVisible();
   await expect(shown(page.getByText(/Điểm danh (?:[2-9]|10)\/10/))).toBeVisible({ timeout: 15_000 });
 });
+
+test("the app switches to English and remembers it", async ({ page }) => {
+  await page.goto("/");
+  await shown(page.getByRole("button", { name: "Chuyển sang tiếng Anh" })).click();
+  await expect(shown(page.getByRole("heading", { level: 1 }))).toContainText("nobody gets lost");
+  await shown(page.getByText("Try the demo")).click();
+  await expect(shown(page.getByText("Members · 9"))).toBeVisible();
+  await expect(shown(page.getByText(/Lost signal/))).toBeVisible();
+  await page.reload();
+  await expect(shown(page.getByText("Members · 9"))).toBeVisible();
+});

@@ -8,6 +8,7 @@ import { useLiveSession, type LiveSession } from "@/hooks/useLiveSession";
 import { Lobby } from "./Lobby";
 import { AlertBanner, ConsentCard, NotifyHint, PocketMode, RollcallPrompt, Toast } from "./Overlays";
 import { ChatPanel, MemberSheet, MembersPanel, NextStopCard, RouteSheet, StopSheet } from "./Panels";
+import { getLang, setLang, tr } from "@/i18n";
 
 const MapView = dynamic(() => import("@/components/MapView"), { ssr: false });
 
@@ -52,27 +53,27 @@ function PanelBody({
     <div className="flex h-full min-h-0 flex-col gap-4">
       {L.viewer && (
         <div className="flex flex-col gap-2 rounded-xl bg-surface-high p-4">
-          <div className="text-[15px] font-semibold">Bạn đang xem ở chế độ chỉ xem</div>
-          <p className="text-[13px] text-2nd">Tham gia nhóm để chia sẻ vị trí của bạn và nhắn tin.</p>
+          <div className="text-[15px] font-semibold">{tr("Bạn đang xem ở chế độ chỉ xem")}</div>
+          <p className="text-[13px] text-2nd">{tr("Tham gia nhóm để chia sẻ vị trí của bạn và nhắn tin.")}</p>
           <Link href={`/login?next=/s/${L.session!.code}`} className="mt-1 inline-flex h-9 w-fit items-center rounded-[10px] bg-lime px-4 text-[15px] font-semibold text-on-lime">
-            Tham gia nhóm
+            {tr("Tham gia nhóm")}
           </Link>
         </div>
       )}
       {!L.viewer && !L.consent && L.useRealGps && <ConsentCard onAllow={L.grantConsent} />}
       {L.gpsError === "denied" && L.useRealGps && (
         <p className="rounded-xl bg-surface-high px-4 py-3 text-[13px] text-warn">
-          Bạn đã chặn quyền vị trí. Mở cài đặt trang web trong trình duyệt và cho phép Vị trí, rồi tải lại trang.
+          {tr("Bạn đã chặn quyền vị trí. Mở cài đặt trang web trong trình duyệt và cho phép Vị trí, rồi tải lại trang.")}
         </p>
       )}
       {!L.viewer && <NotifyHint />}
       <NextStopCard L={L} onOpen={openStop} />
       {!L.viewer && (
         <div className="flex justify-around px-2">
-          {L.isOwner && <ActionButton icon="checklist" label="Điểm danh" onClick={L.startRollcall} />}
-          <ActionButton icon="conversion_path" label="Lộ trình" onClick={openRoute} />
-          <ActionButton icon="dark_mode" label="Bỏ túi" onClick={() => void L.setPocket(true)} />
-          <ActionButton icon="my_location" label="Tìm tôi" onClick={locateMe} />
+          {L.isOwner && <ActionButton icon="checklist" label={tr("Điểm danh")} onClick={L.startRollcall} />}
+          <ActionButton icon="conversion_path" label={tr("Lộ trình")} onClick={openRoute} />
+          <ActionButton icon="dark_mode" label={tr("Bỏ túi")} onClick={() => void L.setPocket(true)} />
+          <ActionButton icon="my_location" label={tr("Tìm tôi")} onClick={locateMe} />
         </div>
       )}
       <div className="flex rounded-lg bg-bg p-0.5">
@@ -82,7 +83,7 @@ function PanelBody({
             onClick={() => setTab(t)}
             className={cx("h-8 flex-1 rounded-md text-[13px]", tab === t ? "bg-surface-highest font-semibold" : "text-2nd")}
           >
-            {t === "members" ? `Thành viên · ${L.members.length}` : `Chat${unread ? ` · ${unread} mới` : ""}`}
+            {t === "members" ? tr("Thành viên · {n}", { n: L.members.length }) : `Chat${unread ? ` · ${tr("{n} mới", { n: unread })}` : ""}`}
           </button>
         ))}
       </div>
@@ -109,20 +110,21 @@ function Menu({ L, onClose }: { L: LiveSession; onClose: () => void }) {
   return (
     <div className="fixed inset-0 z-40" onClick={onClose}>
       <div onClick={(e) => e.stopPropagation()} className="absolute right-4 top-[116px] w-64 overflow-hidden rounded-xl bg-surface-high py-1 shadow-2xl lg:left-[350px] lg:right-auto lg:top-16">
-        {item("dark_mode", "Chế độ bỏ túi", () => void L.setPocket(true))}
-        {!L.viewer && item(me?.hidden ? "visibility" : "visibility_off", me?.hidden ? "Hiện lại vị trí" : "Tạm ẩn vị trí", L.toggleHidden)}
-        {L.isDemo && item("my_location", L.useRealGps ? "Dùng vị trí mô phỏng" : "Dùng vị trí thật của tôi", () => {
+        {item("dark_mode", tr("Chế độ bỏ túi"), () => void L.setPocket(true))}
+        {!L.viewer && item(me?.hidden ? "visibility" : "visibility_off", me?.hidden ? tr("Hiện lại vị trí") : tr("Tạm ẩn vị trí"), L.toggleHidden)}
+        {L.isDemo && item("my_location", L.useRealGps ? tr("Dùng vị trí mô phỏng") : tr("Dùng vị trí thật của tôi"), () => {
           if (!L.useRealGps) L.grantConsent();
           L.setUseRealGps(!L.useRealGps);
         })}
-        {item("ios_share", "Mời thêm người", () => {
+        {item("translate", getLang() === "vi" ? "English" : "Tiếng Việt", () => setLang(getLang() === "vi" ? "en" : "vi"))}
+        {item("ios_share", tr("Mời thêm người"), () => {
           const url = `${window.location.origin}/s/${L.session!.code}`;
           if (navigator.share) void navigator.share({ title: "Tagalong", url }).catch(() => {});
           else void navigator.clipboard.writeText(url);
         })}
         {L.isOwner
-          ? item("flag", "Kết thúc chuyến đi", () => void L.endSession(), true)
-          : item("logout", "Rời nhóm", () => router.push("/home"), true)}
+          ? item("flag", tr("Kết thúc chuyến đi"), () => void L.endSession(), true)
+          : item("logout", tr("Rời nhóm"), () => router.push("/home"), true)}
       </div>
     </div>
   );
@@ -164,13 +166,13 @@ export function LiveScreen({ code }: { code: string }) {
     return (
       <FullScreenMessage
         icon="search_off"
-        title="Không tìm thấy nhóm"
-        body={`Mã ${code} không đúng hoặc chuyến đi đã kết thúc.`}
-        action={<Link href="/home" className="text-[17px] text-lime">Về trang chủ</Link>}
+        title={tr("Không tìm thấy nhóm")}
+        body={tr("Mã {code} không đúng hoặc chuyến đi đã kết thúc.", { code })}
+        action={<Link href="/home" className="text-[17px] text-lime">{tr("Về trang chủ")}</Link>}
       />
     );
   if (L.full)
-    return <FullScreenMessage icon="group_off" title="Nhóm đã đủ 20 người" body="Hỏi trưởng nhóm tạo thêm một nhóm khác nhé." action={<Link href="/home" className="text-lime">Về trang chủ</Link>} />;
+    return <FullScreenMessage icon="group_off" title={tr("Nhóm đã đủ 20 người")} body={tr("Hỏi trưởng nhóm tạo thêm một nhóm khác nhé.")} action={<Link href="/home" className="text-lime">{tr("Về trang chủ")}</Link>} />;
   if (L.session.status === "lobby") return <Lobby L={L} />;
   if (L.session.status === "ended") return <main className="flex min-h-dvh items-center justify-center"><Spinner /></main>;
 
@@ -201,7 +203,7 @@ export function LiveScreen({ code }: { code: string }) {
             <span className="text-[18px] font-semibold">Tagalong</span>
           </Link>
           <span className="flex-1" />
-          <button aria-label="Tuỳ chọn" onClick={() => setSheet("menu")} className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-high">
+          <button aria-label={tr("Tuỳ chọn")} onClick={() => setSheet("menu")} className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-high">
             <Icon name="more_horiz" />
           </button>
         </div>
@@ -209,8 +211,8 @@ export function LiveScreen({ code }: { code: string }) {
           <h1 className="text-[28px] font-bold leading-tight">{s.name}</h1>
           <p className="mt-1 flex items-center gap-1.5 text-[13px] text-2nd">
             <span className={cx("h-2 w-2 rounded-full", L.connected ? "bg-lime" : "bg-warn")} />
-            {people} người · tắt sau {remaining(s.endsAt, L.now)}
-            {L.pending > 0 && ` · ${L.pending} vị trí chờ gửi`}
+            {tr("{n} người · tắt sau {t}", { n: people, t: remaining(s.endsAt, L.now) })}
+            {L.pending > 0 && ` · ${tr("{n} vị trí chờ gửi", { n: L.pending })}`}
           </p>
         </div>
         <div className="flex min-h-0 flex-1 flex-col">{panel}</div>
@@ -237,19 +239,19 @@ export function LiveScreen({ code }: { code: string }) {
             <AlertBanner L={L} onLocate={locate} />
           ) : (
             <div className="pointer-events-auto flex h-[52px] items-center gap-2.5 rounded-2xl bg-surface-container/90 pl-3.5 pr-2 backdrop-blur lg:hidden">
-              <Link href="/home" aria-label="Trang chủ" className="-ml-1 flex h-8 w-6 items-center justify-center text-2nd">
+              <Link href="/home" aria-label={tr("Trang chủ")} className="-ml-1 flex h-8 w-6 items-center justify-center text-2nd">
                 <Icon name="chevron_left" />
               </Link>
               <span className={cx("h-2 w-2 shrink-0 rounded-full", L.connected ? "bg-lime" : "bg-warn")} />
               <div className="min-w-0 flex-1 leading-tight">
                 <div className="truncate text-[15px] font-semibold">{s.name}</div>
                 <div className="truncate text-[12px] text-2nd">
-                  {L.connected ? `${people} người` : "Mất mạng"}
-                  {s.stops.length > 0 && ` · Đang tới điểm ${s.currentStop + 1}/${s.stops.length}`}
-                  {L.pending > 0 ? ` · ${L.pending} vị trí chờ gửi` : ` · tắt sau ${remaining(s.endsAt, L.now)}`}
+                  {L.connected ? tr("{n} người", { n: people }) : tr("Mất mạng")}
+                  {s.stops.length > 0 && ` · ${tr("Đang tới điểm {i}/{n}", { i: s.currentStop + 1, n: s.stops.length })}`}
+                  {L.pending > 0 ? ` · ${tr("{n} vị trí chờ gửi", { n: L.pending })}` : ` · ${tr("tắt sau {t}", { t: remaining(s.endsAt, L.now) })}`}
                 </div>
               </div>
-              <button aria-label="Tuỳ chọn" onClick={() => setSheet("menu")} className="flex h-8 w-8 items-center justify-center rounded-full bg-surface-high">
+              <button aria-label={tr("Tuỳ chọn")} onClick={() => setSheet("menu")} className="flex h-8 w-8 items-center justify-center rounded-full bg-surface-high">
                 <Icon name="more_horiz" className="text-[20px]" />
               </button>
             </div>
@@ -258,7 +260,7 @@ export function LiveScreen({ code }: { code: string }) {
           {selected && <MemberSheet L={L} id={selected} onClose={() => setSelected(null)} />}
           {L.isDemo && (
             <span className="pointer-events-none w-fit rounded-lg bg-black/60 px-2 py-1 text-[11px] text-2nd">
-              Demo · 9 bạn mô phỏng{L.useRealGps ? "" : " · vị trí của bạn cũng là mô phỏng"}
+              {tr("Demo · 9 bạn mô phỏng")}{L.useRealGps ? "" : ` · ${tr("vị trí của bạn cũng là mô phỏng")}`}
             </span>
           )}
         </div>
@@ -270,7 +272,7 @@ export function LiveScreen({ code }: { code: string }) {
             expanded ? "h-[82dvh]" : "h-[46dvh]",
           )}
         >
-          <button aria-label={expanded ? "Thu nhỏ" : "Mở rộng"} onClick={() => setExpanded((v) => !v)} className="mx-auto mb-3 flex h-4 w-16 items-center justify-center">
+          <button aria-label={expanded ? tr("Thu nhỏ") : tr("Mở rộng")} onClick={() => setExpanded((v) => !v)} className="mx-auto mb-3 flex h-4 w-16 items-center justify-center">
             <span className="h-[5px] w-9 rounded-full bg-white/20" />
           </button>
           <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto" onFocus={() => setExpanded(true)}>

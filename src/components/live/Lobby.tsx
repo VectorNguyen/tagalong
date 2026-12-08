@@ -6,6 +6,7 @@ import { Avatar, Button, Icon, NavBar, SectionHeader } from "@/components/ui";
 import { StopList } from "@/components/RouteEditor";
 import type { LiveSession } from "@/hooks/useLiveSession";
 import { ConsentCard } from "./Overlays";
+import { tr } from "@/i18n";
 
 export function Lobby({ L }: { L: LiveSession }) {
   const s = L.session!;
@@ -17,7 +18,7 @@ export function Lobby({ L }: { L: LiveSession }) {
   const people = L.members.filter((m) => !m.bot);
 
   async function share() {
-    const text = `Vào nhóm "${s.name}" trên Tagalong: ${link} (mã ${s.code})`;
+    const text = tr("Vào nhóm \"{name}\" trên Tagalong: {link} (mã {code})", { name: s.name, link, code: s.code });
     if (navigator.share) await navigator.share({ title: "Tagalong", text, url: link }).catch(() => {});
     else {
       await navigator.clipboard.writeText(text).catch(() => {});
@@ -30,7 +31,7 @@ export function Lobby({ L }: { L: LiveSession }) {
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-6 px-4 pb-safe pt-2">
       <NavBar
         left={
-          <Link href="/home" aria-label="Đóng" className="-ml-2 flex h-11 w-11 items-center justify-center">
+          <Link href="/home" aria-label={tr("Đóng")} className="-ml-2 flex h-11 w-11 items-center justify-center">
             <Icon name="close" />
           </Link>
         }
@@ -45,15 +46,15 @@ export function Lobby({ L }: { L: LiveSession }) {
           <div className="text-[28px] font-semibold tracking-[0.25em]">
             {s.code.slice(0, 3)} {s.code.slice(3)}
           </div>
-          <p className="text-[13px] text-2nd">Quét mã hoặc nhập 6 số để vào nhóm</p>
+          <p className="text-[13px] text-2nd">{tr("Quét mã hoặc nhập 6 số để vào nhóm")}</p>
         </div>
         <Button size="md" icon={copied ? "check" : "ios_share"} onClick={share} className="w-52">
-          {copied ? "Đã chép link" : "Chia sẻ mã"}
+          {copied ? tr("Đã chép link") : tr("Chia sẻ mã")}
         </Button>
       </div>
 
       <section>
-        <SectionHeader>Đã vào nhóm · {people.length}/20</SectionHeader>
+        <SectionHeader>{tr("Đã vào nhóm · {n}/20", { n: people.length })}</SectionHeader>
         <div className="flex flex-wrap items-center gap-y-2 px-4">
           {people.map((m, i) => (
             <span key={m.id} className={i ? "-ml-2" : ""} title={m.name}>
@@ -66,7 +67,7 @@ export function Lobby({ L }: { L: LiveSession }) {
 
       {s.stops.length > 0 && (
         <section>
-          <SectionHeader>Lộ trình · {s.stops.length} điểm dừng</SectionHeader>
+          <SectionHeader>{tr("Lộ trình · {n} điểm dừng", { n: s.stops.length })}</SectionHeader>
           <StopList stops={s.stops} editable={false} />
         </section>
       )}
@@ -76,12 +77,12 @@ export function Lobby({ L }: { L: LiveSession }) {
       <div className="mt-auto pb-2">
         {L.isOwner ? (
           <Button variant="primary" className="w-full" onClick={L.startSession}>
-            Bắt đầu
+            {tr("Bắt đầu")}
           </Button>
         ) : (
           <p className="flex items-center justify-center gap-2 rounded-xl bg-surface-container py-3.5 text-[15px] text-2nd">
             <span className="h-2 w-2 animate-pulse rounded-full bg-lime" />
-            Đang chờ trưởng nhóm bắt đầu
+            {tr("Đang chờ trưởng nhóm bắt đầu")}
           </p>
         )}
       </div>
