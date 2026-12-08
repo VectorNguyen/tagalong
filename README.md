@@ -113,7 +113,7 @@ flowchart LR
 | Realtime & data | Supabase (Realtime, Postgres, anonymous & Google sign-in) |
 | Browser features | Geolocation, Screen Wake Lock, Vibration, Notifications, Battery, IndexedDB, Service Worker (PWA) |
 | AI route ideas | Any OpenAI-compatible API or Anthropic Claude (optional) |
-| Quality | Vitest unit tests, ESLint, TypeScript checks, GitHub Actions CI, Vercel |
+| Quality | Vitest unit tests, Playwright end-to-end tests, ESLint, TypeScript checks, GitHub Actions CI, Vercel |
 
 ---
 
@@ -130,6 +130,7 @@ Without a `.env` file the app runs in **demo mode**. Open two browser tabs in th
 
 ```bash
 npm test                                   # unit tests
+npm run test:e2e                           # browser tests on the demo group (Playwright)
 npm run lint && npm run typecheck && npm run build
 ```
 
