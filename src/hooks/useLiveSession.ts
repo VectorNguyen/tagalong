@@ -23,6 +23,7 @@ import {
 import { sendInterval, shouldSend } from "@/lib/adaptive";
 import { shouldAdvance } from "@/lib/stops";
 import type { ChatKind, ChatMessage, LatLng, LocationPoint, Member, Profile, SeparationAlert, Session } from "@/lib/types";
+import { tr } from "@/i18n";
 
 const TRACK_WINDOW_MS = 15 * 60_000;
 const HEARTBEAT_MS = 10_000;
@@ -117,7 +118,7 @@ export function useLiveSession(code: string) {
         old ??
         ({
           id,
-          name: patch.name ?? "Bạn",
+          name: patch.name ?? tr("Bạn"),
           color: patch.color ?? colorFor(id, MEMBER_COLORS),
           role: "member",
           joinedAt: Date.now(),
@@ -193,7 +194,7 @@ export function useLiveSession(code: string) {
           upsertMember(e.from, { ...p, lastSeenAt: e.t });
           // FR-CHAT-03: the owner announces newcomers (once per member)
           const s = sessionRef.current;
-          const joinMsg = `${String(p?.name ?? "").slice(0, 24)} đã vào nhóm`;
+          const joinMsg = tr("{name} đã vào nhóm", { name: String(p?.name ?? "").slice(0, 24) });
           if (isNew && s && meRef.current && s.ownerId === meRef.current.id && p?.name && !chatRef.current.some((c) => c.kind === "system" && c.body === joinMsg))
             postSystem(joinMsg);
           break;
@@ -233,8 +234,8 @@ export function useLiveSession(code: string) {
         case "nudge":
           if (meRef.current && p.to === meRef.current.id) {
             vibrate([300, 120, 300, 120, 300]);
-            setToast(`${membersRef.current[e.from]?.name ?? "Nhóm"} đang gọi bạn quay về`);
-            notify("Tagalong", "Nhóm đang gọi bạn quay về");
+            setToast(tr("{name} đang gọi bạn quay về", { name: membersRef.current[e.from]?.name ?? tr("Nhóm") }));
+            notify("Tagalong", tr("Nhóm đang gọi bạn quay về"));
           }
           break;
       }
@@ -251,7 +252,7 @@ export function useLiveSession(code: string) {
     if (!pts.length) return;
     tRef.current.send("locs", { points: pts });
     void persistLocations(p, s, pts.map((x) => ({ ...x, backfill: true }))).catch(() => {});
-    setToast(`Đã gửi bù ${pts.length} vị trí khi có mạng lại`);
+    setToast(tr("Đã gửi bù {n} vị trí khi có mạng lại", { n: pts.length }));
   }, []);
 
   useEffect(() => {
@@ -326,7 +327,7 @@ export function useLiveSession(code: string) {
     void batteryLevel().then((b) => (batteryRef.current = b));
     if (!useRealGps || !consent) return;
     if (!("geolocation" in navigator)) {
-      setGpsError("Trình duyệt không hỗ trợ định vị");
+      setGpsError(tr("Trình duyệt không hỗ trợ định vị"));
       return;
     }
     const id = navigator.geolocation.watchPosition(
@@ -334,7 +335,7 @@ export function useLiveSession(code: string) {
         setGpsError(null);
         handlePosition(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy ?? null, pos.coords.speed);
       },
-      (err) => setGpsError(err.code === err.PERMISSION_DENIED ? "denied" : "Không lấy được vị trí"),
+      (err) => setGpsError(err.code === err.PERMISSION_DENIED ? "denied" : tr("Không lấy được vị trí")),
       { enableHighAccuracy: true, maximumAge: 3000, timeout: 20000 },
     );
     return () => navigator.geolocation.clearWatch(id);
@@ -420,15 +421,15 @@ export function useLiveSession(code: string) {
       const m = membersRef.current[a.userId];
       const isMe = a.userId === meRef.current?.id;
       sepCount.current += 1;
-      setAlert({ ...a, name: m?.name ?? "Một bạn", isMe });
+      setAlert({ ...a, name: m?.name ?? tr("Một bạn"), isMe });
       const target = s.stops[s.currentStop];
       if (isMe) {
-        notify("Bạn đang xa nhóm", target ? `Quay về ${target.name}` : "Mở Tagalong để xem nhóm");
+        notify(tr("Bạn đang xa nhóm"), target ? tr("Quay về {name}", { name: target.name }) : tr("Mở Tagalong để xem nhóm"));
         vibrate([400, 150, 400]);
       } else {
-        notify("Có người tách nhóm", `${m?.name ?? "Một bạn"} đang cách nhóm ${formatDistance(a.distanceM)}`);
+        notify(tr("Có người tách nhóm"), tr("{name} đang cách nhóm {d}", { name: m?.name ?? tr("Một bạn"), d: formatDistance(a.distanceM) }));
       }
-      if (iCoordinate) postSystem(`${m?.name ?? "Một bạn"} đang cách nhóm ${formatDistance(a.distanceM)}`, "danger");
+      if (iCoordinate) postSystem(tr("{name} đang cách nhóm {d}", { name: m?.name ?? tr("Một bạn"), d: formatDistance(a.distanceM) }), "danger");
     }
 
     // FR-ROUTE-07: auto-advance when 80% arrived (coordinator only)
@@ -437,7 +438,7 @@ export function useLiveSession(code: string) {
       const reached = s.stops[s.currentStop];
       const nextStop = s.stops[s.currentStop + 1];
       void pushSession({ currentStop: s.currentStop + 1 }).finally(() => (advancing.current = false));
-      postSystem(`Cả nhóm đã tới ${reached.name}. Tiếp theo: ${nextStop.name}${nextStop.plannedAt ? ` · hẹn ${nextStop.plannedAt}` : ""}`, "ok");
+      postSystem(tr("Cả nhóm đã tới {a}. Tiếp theo: {b}", { a: reached.name, b: nextStop.name }) + (nextStop.plannedAt ? ` · ${tr("hẹn {t}", { t: nextStop.plannedAt })}` : ""), "ok");
     }
 
     // FR-SES-07: auto end when time is up (owner)
@@ -457,7 +458,7 @@ export function useLiveSession(code: string) {
   const startSession = useCallback(async () => {
     startedAt.current = Date.now();
     await pushSession({ status: "live" });
-    postSystem("Bắt đầu chuyến đi! Giữ trang mở hoặc bật chế độ bỏ túi để cả nhóm thấy bạn.", "ok");
+    postSystem(tr("Bắt đầu chuyến đi! Giữ trang mở hoặc bật chế độ bỏ túi để cả nhóm thấy bạn."), "ok");
   }, [pushSession, postSystem]);
 
   const endSession = useCallback(async () => {
@@ -481,7 +482,7 @@ export function useLiveSession(code: string) {
     if (!s || s.currentStop >= s.stops.length - 1) return;
     const next = s.stops[s.currentStop + 1];
     await pushSession({ currentStop: s.currentStop + 1 });
-    postSystem(`Trưởng nhóm chuyển sang điểm ${s.currentStop + 2}: ${next.name}`);
+    postSystem(tr("Trưởng nhóm chuyển sang điểm {n}: {name}", { n: s.currentStop + 2, name: next.name }));
   }, [pushSession, postSystem]);
 
   const startRollcall = useCallback(() => {
@@ -491,7 +492,7 @@ export function useLiveSession(code: string) {
     setRollcall({ id, t: Date.now(), by: p.id });
     upsertMember(p.id, { rollcallAck: id });
     tRef.current?.send("rollcall", { id });
-    postSystem(`${p.name} bắt đầu điểm danh`);
+    postSystem(tr("{name} bắt đầu điểm danh", { name: p.name }));
     // demo bots answer, except the ones who are away
     if (sessionRef.current?.demo)
       setTimeout(() => {
@@ -509,14 +510,14 @@ export function useLiveSession(code: string) {
 
   const nudge = useCallback((to: string) => {
     tRef.current?.send("nudge", { to });
-    setToast(`Đã gọi ${membersRef.current[to]?.name ?? "bạn ấy"} quay về`);
+    setToast(tr("Đã gọi {name} quay về", { name: membersRef.current[to]?.name ?? tr("bạn ấy") }));
   }, []);
 
   const setPocket = useCallback(async (on: boolean) => {
     setPocketState(on);
     if (on) {
       const ok = await acquireWakeLock();
-      if (!ok) setToast("Trình duyệt không hỗ trợ giữ màn hình sáng, hãy tắt khoá màn hình tự động");
+      if (!ok) setToast(tr("Trình duyệt không hỗ trợ giữ màn hình sáng, hãy tắt khoá màn hình tự động"));
     } else await releaseWakeLock();
   }, []);
 

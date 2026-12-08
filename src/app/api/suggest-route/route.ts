@@ -65,11 +65,20 @@ async function lookup(query: string, near: LatLng | null): Promise<GeoHit[]> {
   return hits;
 }
 
+const SAMPLE_NOTES_EN: Record<string, string> = {
+  "ai-1": "Architecture photos · free",
+  "ai-2": "Book café · ~45k",
+  "ai-3": "Street food · ~80k",
+  "ai-4": "Late-night food · ~70k",
+};
+
 export async function POST(req: Request) {
-  const { prompt } = (await req.json().catch(() => ({}))) as { prompt?: string };
-  if (!prompt || prompt.trim().length < 8) return NextResponse.json({ error: "Mô tả ngắn quá" }, { status: 400 });
+  const { prompt, lang } = (await req.json().catch(() => ({}))) as { prompt?: string; lang?: string };
+  const en = lang === "en";
+  const sample = en ? SAMPLE.map((s) => ({ ...s, note: SAMPLE_NOTES_EN[s.id] ?? s.note })) : SAMPLE;
+  if (!prompt || prompt.trim().length < 8) return NextResponse.json({ error: en ? "Description too short" : "Mô tả ngắn quá" }, { status: 400 });
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-  if (limited(ip)) return NextResponse.json({ error: "Hôm nay bạn đã dùng hết 10 lượt gợi ý" }, { status: 429 });
+  if (limited(ip)) return NextResponse.json({ error: en ? "You have used all 10 suggestions for today" : "Hôm nay bạn đã dùng hết 10 lượt gợi ý" }, { status: 429 });
 
   const system =
     "Bạn là trợ lý lên lộ trình đi chơi. Trả về DUY NHẤT JSON hợp lệ dạng " +
@@ -85,7 +94,7 @@ export async function POST(req: Request) {
     ask = () => anthropic(system, user);
   }
   if (!ask) {
-    return NextResponse.json({ source: "sample", summary: "Ước tính ~195k/người · khoảng 3 giờ.", stops: SAMPLE });
+    return NextResponse.json({ source: "sample", summary: en ? "About 195k VND per person · around 3 hours." : "Ước tính ~195k/người · khoảng 3 giờ.", stops: sample });
   }
 
   try {
@@ -124,7 +133,7 @@ export async function POST(req: Request) {
     if (stops.length < 2) throw new Error("Không tìm được vị trí các điểm");
     return NextResponse.json({ source: "ai", summary: parsed.summary ?? "", stops });
   } catch {
-    return NextResponse.json({ source: "sample", summary: "AI đang bận, đây là lộ trình mẫu.", stops: SAMPLE });
+    return NextResponse.json({ source: "sample", summary: en ? "The AI is busy, here is a sample route." : "AI đang bận, đây là lộ trình mẫu.", stops: sample });
   }
 }
 

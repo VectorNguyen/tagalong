@@ -5,6 +5,7 @@ import { joinCode, uid } from "./ids";
 import { readJSON, writeJSON } from "./storage";
 import { getSupabase } from "./supabase";
 import type { ChatMessage, Profile, Session, Stop } from "./types";
+import { tr } from "@/i18n";
 
 /**
  * Session persistence. Real accounts use Supabase tables; demo profiles (or a
@@ -73,7 +74,7 @@ export async function createSession(me: Profile, input: NewSession): Promise<Ses
     rememberJoined(base.code);
     return base;
   }
-  throw new Error("Không tạo được mã nhóm, thử lại nhé");
+  throw new Error(tr("Không tạo được mã nhóm, thử lại nhé"));
 }
 
 async function saveStops(sessionId: string, stops: Stop[]) {

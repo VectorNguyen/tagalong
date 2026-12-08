@@ -48,6 +48,7 @@ The demo group simulates **9 friends** walking a 4-stop route around **Nguyễn 
 ### 1. Join the group in seconds
 - The organiser creates an outing and shares a **6-digit code, QR code or invite link**.
 - Friends join with just a display name (or Google sign-in). No app to install. It runs in the browser and can be added to the home screen.
+- Available in **Vietnamese and English**: it follows the phone's language, and the VI / EN switch changes it any time.
 
 ### 2. See everyone on one live map
 - Every member appears on the map with their name and color, updating as they walk.
@@ -161,7 +162,6 @@ npm run lint && npm run typecheck && npm run build
 
 - **Locked screen:** mobile browsers pause GPS when the screen locks. Pocket mode keeps the screen awake as a workaround; a native app wrapper (Capacitor) is planned to track in the background.
 - **Alerts when the app is closed:** Web Push notifications are planned so members get alerts even with the tab closed.
-- **English UI:** the interface is currently Vietnamese only.
 
 ---
 

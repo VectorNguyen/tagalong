@@ -1,4 +1,5 @@
 import { DEMO_CODE } from "./config";
+import { tr } from "@/i18n";
 import { distanceM, lerp, offsetM } from "./geo";
 import { readJSON, writeJSON } from "./storage";
 import type { LatLng, Member, Session, Stop } from "./types";
@@ -14,13 +15,13 @@ export function demoSession(ownerId: string): Session {
   return {
     id: "demo",
     code: DEMO_CODE,
-    name: "Nguyễn Huệ giao thừa",
+    name: tr("Nguyễn Huệ giao thừa"),
     ownerId,
     alertRadiusM: 100,
     endsAt: new Date(Date.now() + 3 * 3600_000).toISOString(),
     status: "live",
     currentStop: 1,
-    stops: DEMO_STOPS,
+    stops: DEMO_STOPS.map((s) => ({ ...s, note: s.note ? tr(s.note) : s.note })),
     createdAt: new Date().toISOString(),
     demo: true,
   };

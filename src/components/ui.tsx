@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { setLang, tr, useLang } from "@/i18n";
 
 export function cx(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(" ");
@@ -229,7 +230,7 @@ export function NavBar({ left, title, right }: { left?: ReactNode; title: ReactN
   );
 }
 
-export function BackLink({ href, label = "Quay lại" }: { href: string; label?: string }) {
+export function BackLink({ href, label = tr("Quay lại") }: { href: string; label?: string }) {
   return (
     <Link href={href} aria-label={label} className="-ml-2 inline-flex h-11 w-11 items-center justify-center text-lime">
       <Icon name="chevron_left" className="text-[28px]" />
@@ -262,5 +263,21 @@ export function FullScreenMessage({ icon, title, body, action }: { icon: string;
       {body && <p className="max-w-sm text-[15px] text-2nd">{body}</p>}
       {action && <div className="mt-3">{action}</div>}
     </main>
+  );
+}
+
+/** VI / EN switch. The whole app re-renders in the new language. */
+export function LangToggle({ className }: { className?: string }) {
+  const lang = useLang();
+  return (
+    <button
+      type="button"
+      onClick={() => setLang(lang === "vi" ? "en" : "vi")}
+      aria-label={tr("Chuyển sang tiếng Anh")}
+      className={cx("flex h-9 items-center gap-1 rounded-full bg-surface-high px-3 text-[13px] font-semibold", className)}
+    >
+      <Icon name="translate" className="text-[18px]" />
+      {lang === "vi" ? "EN" : "VI"}
+    </button>
   );
 }

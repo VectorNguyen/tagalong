@@ -1,4 +1,5 @@
 import type { Member } from "./types";
+import { tr } from "@/i18n";
 
 export const STALE_AFTER_MS = 60_000;
 
@@ -15,7 +16,7 @@ export function presenceOf(m: Member, now: number): PresenceStatus {
 
 export function minutesAgo(t: number, now: number): string {
   const m = Math.max(0, Math.round((now - t) / 60_000));
-  if (m < 1) return "vừa xong";
-  if (m < 60) return `${m} ph trước`;
-  return `${Math.floor(m / 60)} giờ trước`;
+  if (m < 1) return tr("vừa xong");
+  if (m < 60) return tr("{m} ph trước", { m });
+  return tr("{h} giờ trước", { h: Math.floor(m / 60) });
 }

@@ -7,13 +7,14 @@ import { formatDistance } from "@/lib/geo";
 import { loadRecap, type Recap } from "@/lib/recap";
 import { downloadBlob, fileSlug, recapToGpx, renderRecapImage } from "@/lib/recapExport";
 import type { LocationPoint, Member } from "@/lib/types";
+import { tr } from "@/i18n";
 
 const MapView = dynamic(() => import("@/components/MapView"), { ssr: false });
 
 function duration(ms: number) {
   const h = Math.floor(ms / 3600_000);
   const m = Math.round((ms % 3600_000) / 60_000);
-  return h ? `${h} giờ ${m} phút` : `${m} phút`;
+  return h ? tr("{h} giờ {m} phút", { h, m }) : tr("{m} phút", { m });
 }
 
 /** Screen 08 + public share page D (FR-REC-01, 02). */
@@ -76,19 +77,19 @@ export function RecapView({ code, publicView = false }: { code: string; publicVi
     return (
       <FullScreenMessage
         icon="route"
-        title="Chưa có recap"
-        body="Recap được tạo khi trưởng nhóm kết thúc chuyến đi. Ở bản dùng thử, recap chỉ lưu trên trình duyệt đã kết thúc chuyến."
-        action={<Link href="/home" className="text-lime">Về trang chủ</Link>}
+        title={tr("Chưa có recap")}
+        body={tr("Recap được tạo khi trưởng nhóm kết thúc chuyến đi. Ở bản dùng thử, recap chỉ lưu trên trình duyệt đã kết thúc chuyến.")}
+        action={<Link href="/home" className="text-lime">{tr("Về trang chủ")}</Link>}
       />
     );
 
   const avg = recap.members.length ? recap.members.reduce((a, m) => a + m.distanceM, 0) / recap.members.length : 0;
   const top = [...recap.members].sort((a, b) => b.distanceM - a.distanceM)[0];
   const stats = [
-    [formatDistance(avg), "Quãng đường trung bình"],
-    [duration(recap.endedAt - recap.startedAt), "Thời gian"],
-    [`${recap.stopsReached}/${recap.stops.length || 0}`, "Điểm dừng đã qua"],
-    [`${recap.separations} lần`, "Có người tách nhóm"],
+    [formatDistance(avg), tr("Quãng đường trung bình")],
+    [duration(recap.endedAt - recap.startedAt), tr("Thời gian")],
+    [`${recap.stopsReached}/${recap.stops.length || 0}`, tr("Điểm dừng đã qua")],
+    [tr("{n} lần", { n: recap.separations }), tr("Có người tách nhóm")],
   ];
   const at = new Date(recap.startedAt + (recap.endedAt - recap.startedAt) * progress);
 
@@ -96,11 +97,11 @@ export function RecapView({ code, publicView = false }: { code: string; publicVi
     <main className="mx-auto flex min-h-dvh max-w-5xl flex-col gap-6 px-4 pb-safe pt-6 lg:px-8">
       <header className="flex items-start gap-3">
         <div className="flex-1">
-          <p className="text-[13px] uppercase text-2nd">{publicView ? "Recap chuyến đi · Tagalong" : "Kết thúc chuyến đi"}</p>
+          <p className="text-[13px] uppercase text-2nd">{publicView ? tr("Recap chuyến đi · Tagalong") : tr("Kết thúc chuyến đi")}</p>
           <h1 className="text-[28px] font-bold leading-tight lg:text-[34px]">{recap.name}</h1>
         </div>
         {!publicView && (
-          <Link href="/home" aria-label="Đóng" className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-high">
+          <Link href="/home" aria-label={tr("Đóng")} className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-high">
             <Icon name="close" />
           </Link>
         )}
@@ -111,7 +112,7 @@ export function RecapView({ code, publicView = false }: { code: string; publicVi
           <MapView members={members} stops={recap.stops} currentStop={recap.stops.length} tracks={tracks} now={now} trailWindowMs={Number.MAX_SAFE_INTEGER} padding={{ top: 40, bottom: 90, left: 40, right: 40 }} />
           <div className="absolute inset-x-3 bottom-3 z-10 flex h-12 items-center gap-3 rounded-[14px] bg-bg/85 px-2.5 backdrop-blur">
             <button
-              aria-label={playing ? "Tạm dừng" : "Phát lại"}
+              aria-label={playing ? tr("Tạm dừng") : tr("Phát lại")}
               onClick={() => {
                 if (progress >= 1) setProgress(0);
                 setPlaying((p) => !p);
@@ -150,7 +151,7 @@ export function RecapView({ code, publicView = false }: { code: string; publicVi
           </div>
           {recap.stops.length > 0 && (
             <div>
-              <div className="px-4 pb-2 text-[13px] uppercase text-2nd">Các điểm dừng</div>
+              <div className="px-4 pb-2 text-[13px] uppercase text-2nd">{tr("Các điểm dừng")}</div>
               <ol className="overflow-hidden rounded-xl bg-surface-container">
                 {recap.stops.map((st, i) => (
                   <li key={st.id} className="relative flex items-center gap-3 px-4 py-2.5">
@@ -170,7 +171,7 @@ export function RecapView({ code, publicView = false }: { code: string; publicVi
             <div className="flex items-center gap-3 rounded-xl bg-surface-container px-4 py-3">
               <Avatar name={top.name} color={top.color} size={36} />
               <span className="flex-1 text-[15px]">
-                <b>{top.name}</b> đi nhiều nhất
+                <b>{top.name}</b> {tr("đi nhiều nhất")}
               </span>
               <span className="text-[15px] font-semibold">{formatDistance(top.distanceM)}</span>
             </div>
@@ -186,19 +187,19 @@ export function RecapView({ code, publicView = false }: { code: string; publicVi
             className="flex h-[46px] flex-1 items-center justify-center gap-2 rounded-xl bg-surface-high text-[15px] font-semibold disabled:opacity-60"
           >
             <Icon name="image" className="text-[20px]" />
-            {busy ? "Đang tạo ảnh…" : "Tải ảnh"}
+            {busy ? tr("Đang tạo ảnh…") : tr("Tải ảnh")}
           </button>
           <button
             onClick={() => downloadBlob(new Blob([recapToGpx(recap)], { type: "application/gpx+xml" }), `${fileSlug(recap.name)}.gpx`)}
             className="flex h-[46px] flex-1 items-center justify-center gap-2 rounded-xl bg-surface-high text-[15px] font-semibold"
           >
             <Icon name="download" className="text-[20px]" />
-            Xuất GPX
+            {tr("Xuất GPX")}
           </button>
         </div>
         {publicView ? (
           <Link href="/" className="flex h-[50px] items-center justify-center rounded-xl bg-lime text-[17px] font-semibold text-on-lime">
-            Mở Tagalong
+            {tr("Mở Tagalong")}
           </Link>
         ) : (
           <div className="flex gap-3">
@@ -213,14 +214,14 @@ export function RecapView({ code, publicView = false }: { code: string; publicVi
               }}
               className="flex h-[50px] flex-1 items-center justify-center rounded-xl bg-lime text-[17px] font-semibold text-on-lime"
             >
-              {copied ? "Đã chép link" : "Chia sẻ"}
+              {copied ? tr("Đã chép link") : tr("Chia sẻ")}
             </button>
             <Link href="/home" className="flex h-[50px] flex-1 items-center justify-center rounded-xl bg-surface-high text-[17px] font-semibold">
-              Về trang chủ
+              {tr("Về trang chủ")}
             </Link>
           </div>
         )}
-        <p className="text-center text-[13px] text-3rd">Dữ liệu vị trí tự xoá sau 24 giờ. Recap chỉ giữ đường đi đã rút gọn, không giữ toạ độ thô.</p>
+        <p className="text-center text-[13px] text-3rd">{tr("Dữ liệu vị trí tự xoá sau 24 giờ. Recap chỉ giữ đường đi đã rút gọn, không giữ toạ độ thô.")}</p>
       </div>
     </main>
   );

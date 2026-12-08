@@ -5,6 +5,7 @@ import { DEFAULT_CENTER, MAX_STOPS } from "@/lib/config";
 import { uid } from "@/lib/ids";
 import { moveStop } from "@/lib/stops";
 import type { Stop } from "@/lib/types";
+import { getLang, tr } from "@/i18n";
 
 export function StopList({
   stops,
@@ -46,14 +47,14 @@ export function StopList({
             <span className="min-w-0 flex-1">
               <span className={cx("block truncate text-[17px] font-semibold", st === "done" && "text-2nd")}>{s.name}</span>
               <span className="block truncate text-[13px] text-2nd">
-                {[s.plannedAt, s.note].filter(Boolean).join(" · ") || "Chưa đặt giờ"}
+                {[s.plannedAt, s.note].filter(Boolean).join(" · ") || tr("Chưa đặt giờ")}
               </span>
             </span>
             {editable && (
               <span className="flex items-center">
                 <button
                   type="button"
-                  aria-label="Lên"
+                  aria-label={tr("Lên")}
                   disabled={i === 0}
                   onClick={() => onChange?.(moveStop(stops, i, i - 1))}
                   className="flex h-9 w-8 items-center justify-center text-3rd disabled:opacity-30"
@@ -62,7 +63,7 @@ export function StopList({
                 </button>
                 <button
                   type="button"
-                  aria-label="Xuống"
+                  aria-label={tr("Xuống")}
                   disabled={i === stops.length - 1}
                   onClick={() => onChange?.(moveStop(stops, i, i + 1))}
                   className="flex h-9 w-8 items-center justify-center text-3rd disabled:opacity-30"
@@ -71,7 +72,7 @@ export function StopList({
                 </button>
                 <button
                   type="button"
-                  aria-label="Xoá điểm dừng"
+                  aria-label={tr("Xoá điểm dừng")}
                   onClick={() => onChange?.(stops.filter((_, j) => j !== i))}
                   className="flex h-9 w-8 items-center justify-center text-3rd hover:text-danger"
                 >
@@ -156,9 +157,9 @@ export function AddStopSheet({
       >
         <div className="grid grid-cols-[72px_1fr_72px] items-center">
           <button type="button" onClick={onClose} className="text-left text-[17px] text-lime">
-            Huỷ
+            {tr("Huỷ")}
           </button>
-          <h2 className="text-center text-[17px] font-semibold">Thêm điểm dừng</h2>
+          <h2 className="text-center text-[17px] font-semibold">{tr("Thêm điểm dừng")}</h2>
         </div>
         <label className="flex h-9 items-center gap-2 rounded-[10px] bg-surface-container px-2.5">
           <Icon name="search" className="text-[20px] text-3rd" />
@@ -169,14 +170,14 @@ export function AddStopSheet({
               setQ(e.target.value);
               setPicked(null);
             }}
-            placeholder="Tìm địa điểm, ví dụ: Bến Bạch Đằng"
+            placeholder={tr("Tìm địa điểm, ví dụ: Bến Bạch Đằng")}
             className="flex-1 bg-transparent text-[17px] outline-none placeholder:text-3rd"
           />
           {loading && <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/20 border-t-lime" />}
         </label>
         {!picked && results.length > 0 && (
           <div>
-            <div className="px-4 pb-2 text-[13px] uppercase text-2nd">Kết quả</div>
+            <div className="px-4 pb-2 text-[13px] uppercase text-2nd">{tr("Kết quả")}</div>
             <ul className="overflow-hidden rounded-xl bg-surface-container">
               {results.map((r, i) => (
                 <li key={i}>
@@ -194,7 +195,7 @@ export function AddStopSheet({
                 </li>
               ))}
             </ul>
-            <p className="px-4 pt-2 text-[12px] text-3rd">Dữ liệu địa điểm © OpenStreetMap</p>
+            <p className="px-4 pt-2 text-[12px] text-3rd">{tr("Dữ liệu địa điểm © OpenStreetMap")}</p>
           </div>
         )}
         {picked && (
@@ -207,11 +208,11 @@ export function AddStopSheet({
               </div>
             </div>
             <div>
-              <div className="px-4 pb-2 text-[13px] uppercase text-2nd">Thông tin điểm dừng</div>
+              <div className="px-4 pb-2 text-[13px] uppercase text-2nd">{tr("Thông tin điểm dừng")}</div>
               <div className="overflow-hidden rounded-xl bg-surface-container">
                 <label className="relative flex min-h-11 items-center gap-3 px-4">
                   <Icon name="schedule" className="text-lime" />
-                  <span className="flex-1 text-[17px]">Giờ đến dự kiến</span>
+                  <span className="flex-1 text-[17px]">{tr("Giờ đến dự kiến")}</span>
                   <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="bg-transparent text-[17px] text-2nd outline-none" />
                   <span className="absolute bottom-0 left-4 right-0 h-px bg-white/[0.08]" />
                 </label>
@@ -221,15 +222,15 @@ export function AddStopSheet({
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
                     maxLength={60}
-                    placeholder="Ghi chú, ví dụ: xem pháo hoa"
+                    placeholder={tr("Ghi chú, ví dụ: xem pháo hoa")}
                     className="flex-1 bg-transparent text-[17px] outline-none placeholder:text-3rd"
                   />
                   <span className="absolute bottom-0 left-4 right-0 h-px bg-white/[0.08]" />
                 </label>
                 <div className="flex min-h-11 items-center gap-3 px-4">
                   <Icon name="conversion_path" className="text-lime" />
-                  <span className="flex-1 text-[17px]">Vị trí trong lộ trình</span>
-                  <span className="text-[17px] text-2nd">Điểm {position}</span>
+                  <span className="flex-1 text-[17px]">{tr("Vị trí trong lộ trình")}</span>
+                  <span className="text-[17px] text-2nd">{tr("Điểm {n}", { n: position })}</span>
                 </div>
               </div>
             </div>
@@ -237,7 +238,7 @@ export function AddStopSheet({
               variant="primary"
               onClick={() => onAdd({ id: uid("s-"), name: picked.name, lat: picked.lat, lng: picked.lng, plannedAt: time || null, note: note || null })}
             >
-              Thêm vào lộ trình
+              {tr("Thêm vào lộ trình")}
             </Button>
           </div>
         )}
@@ -250,7 +251,7 @@ type Suggestion = { stops: Stop[]; summary: string; source: "ai" | "sample" };
 
 /** FR-AI-01..03: describe the outing in one sentence, get 3–5 stops, edit before saving. */
 export function AISuggestSheet({ onUse, onClose }: { onUse: (s: Stop[]) => void; onClose: () => void }) {
-  const [prompt, setPrompt] = useState("Tối nay 6 người đi Quận 1, khoảng 200k/người, thích ăn vặt và chụp ảnh, bắt đầu 19:00.");
+  const [prompt, setPrompt] = useState(tr("Tối nay 6 người đi Quận 1, khoảng 200k/người, thích ăn vặt và chụp ảnh, bắt đầu 19:00."));
   const [loading, setLoading] = useState(false);
   const [res, setRes] = useState<Suggestion | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -262,13 +263,15 @@ export function AISuggestSheet({ onUse, onClose }: { onUse: (s: Stop[]) => void;
       const r = await fetch("/api/suggest-route", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ prompt }),
+        body: JSON.stringify({ prompt, lang: getLang() }),
       });
       const json = await r.json();
-      if (!r.ok) throw new Error(json.error || "Không gợi ý được");
+      if (r.status === 429) throw new Error(tr("Hôm nay bạn đã dùng hết 10 lượt gợi ý"));
+      if (r.status === 400) throw new Error(tr("Mô tả ngắn quá"));
+      if (!r.ok) throw new Error(tr("Không gợi ý được"));
       setRes(json as Suggestion);
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Không gợi ý được");
+      setErr(e instanceof Error ? e.message : tr("Không gợi ý được"));
     } finally {
       setLoading(false);
     }
@@ -282,12 +285,12 @@ export function AISuggestSheet({ onUse, onClose }: { onUse: (s: Stop[]) => void;
       >
         <div className="grid grid-cols-[72px_1fr_72px] items-center">
           <button type="button" onClick={onClose} className="text-left text-[17px] text-lime">
-            Đóng
+            {tr("Đóng")}
           </button>
-          <h2 className="text-center text-[17px] font-semibold">Gợi ý bằng AI</h2>
+          <h2 className="text-center text-[17px] font-semibold">{tr("Gợi ý bằng AI")}</h2>
         </div>
         <div>
-          <div className="px-4 pb-2 text-[13px] uppercase text-2nd">Mô tả buổi đi chơi</div>
+          <div className="px-4 pb-2 text-[13px] uppercase text-2nd">{tr("Mô tả buổi đi chơi")}</div>
           <textarea
             value={prompt}
             onChange={(e) => setPrompt(e.target.value.slice(0, 400))}
@@ -298,28 +301,28 @@ export function AISuggestSheet({ onUse, onClose }: { onUse: (s: Stop[]) => void;
         {err && <p className="text-[15px] text-danger">{err}</p>}
         {res && (
           <div>
-            <div className="px-4 pb-2 text-[13px] uppercase text-2nd">Đề xuất · {res.stops.length} điểm dừng</div>
+            <div className="px-4 pb-2 text-[13px] uppercase text-2nd">{tr("Đề xuất · {n} điểm dừng", { n: res.stops.length })}</div>
             <StopList stops={res.stops} onChange={(stops) => setRes({ ...res, stops })} />
             <p className="px-4 pt-2 text-[13px] text-2nd">{res.summary}</p>
             <p className="px-4 pt-1 text-[13px] text-3rd">
               {res.source === "ai"
-                ? "Gợi ý do AI tạo. Hãy kiểm tra giờ mở cửa và sửa lại trước khi lưu."
-                : "Chưa cấu hình khoá AI trên máy chủ, đây là lộ trình mẫu."}
+                ? tr("Gợi ý do AI tạo. Hãy kiểm tra giờ mở cửa và sửa lại trước khi lưu.")
+                : tr("Chưa cấu hình khoá AI trên máy chủ, đây là lộ trình mẫu.")}
             </p>
           </div>
         )}
         {res ? (
           <div className="flex flex-col items-center gap-3">
             <Button variant="primary" className="w-full" onClick={() => onUse(res.stops.slice(0, MAX_STOPS))}>
-              Dùng lộ trình này
+              {tr("Dùng lộ trình này")}
             </Button>
             <button type="button" onClick={run} className="text-[17px] text-lime">
-              Gợi ý lại
+              {tr("Gợi ý lại")}
             </button>
           </div>
         ) : (
           <Button variant="primary" onClick={run} disabled={loading || prompt.trim().length < 8}>
-            {loading ? "Đang gợi ý…" : "Gợi ý lộ trình"}
+            {loading ? tr("Đang gợi ý…") : tr("Gợi ý lộ trình")}
           </Button>
         )}
       </div>

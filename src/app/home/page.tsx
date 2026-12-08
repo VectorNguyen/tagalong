@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Avatar, Button, Icon, SectionHeader, Spinner } from "@/components/ui";
+import { Avatar, Button, Icon, LangToggle, SectionHeader, Spinner } from "@/components/ui";
 import { useProfile } from "@/hooks/useProfile";
 import { signOut } from "@/lib/auth";
 import { DEMO_CODE, MEMBER_COLORS } from "@/lib/config";
@@ -11,6 +11,7 @@ import { readJSON } from "@/lib/storage";
 import { joinedCodes } from "@/lib/sessions";
 import type { Session } from "@/lib/types";
 import type { Recap } from "@/lib/recap";
+import { tr } from "@/i18n";
 
 type Trip = { code: string; name: string; sub: string; href: string };
 
@@ -38,13 +39,13 @@ export default function HomePage() {
             return {
               code: c,
               name: recap.name,
-              sub: `${recap.members.length} người · ${recap.stopsReached} điểm dừng · đã kết thúc`,
+              sub: tr("{n} người · {s} điểm dừng · đã kết thúc", { n: recap.members.length, s: recap.stopsReached }),
               href: `/s/${c}/recap`,
             };
           return {
             code: c,
-            name: s?.name ?? `Nhóm ${c}`,
-            sub: s ? `${s.stops.length} điểm dừng · ${s.status === "live" ? "đang diễn ra" : "phòng chờ"}` : `Mã ${c}`,
+            name: s?.name ?? tr("Nhóm {code}", { code: c }),
+            sub: s ? `${tr("{n} điểm dừng", { n: s.stops.length })} · ${s.status === "live" ? tr("đang diễn ra") : tr("phòng chờ")}` : tr("Mã {code}", { code: c }),
             href: `/s/${c}`,
           };
         }),
@@ -57,16 +58,17 @@ export default function HomePage() {
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-6 px-4 pb-safe pt-6 lg:max-w-2xl">
       <header className="flex items-start gap-3">
         <div className="flex-1">
-          <h1 className="text-[34px] font-bold leading-tight">Chào {me.name.split(" ").slice(-1)[0]}</h1>
-          <p className="text-[15px] text-2nd">Hôm nay đi đâu?</p>
+          <h1 className="text-[34px] font-bold leading-tight">{tr("Chào {name}", { name: me.name.split(" ").slice(-1)[0] })}</h1>
+          <p className="text-[15px] text-2nd">{tr("Hôm nay đi đâu?")}</p>
         </div>
+        <LangToggle />
         <div className="relative">
-          <button aria-label="Tài khoản" onClick={() => setMenu((v) => !v)}>
+          <button aria-label={tr("Tài khoản")} onClick={() => setMenu((v) => !v)}>
             <Avatar name={me.name} src={me.avatarUrl} color={colorFor(me.id, MEMBER_COLORS)} size={36} />
           </button>
           {menu && (
             <div className="absolute right-0 top-11 z-20 w-56 overflow-hidden rounded-xl bg-surface-high shadow-xl">
-              <div className="px-4 py-3 text-[13px] text-2nd">{me.demo ? "Tài khoản dùng thử (chỉ trên máy này)" : me.avatarUrl ? "Đăng nhập bằng Google" : "Vào nhanh bằng tên"}</div>
+              <div className="px-4 py-3 text-[13px] text-2nd">{me.demo ? tr("Tài khoản dùng thử (chỉ trên máy này)") : me.avatarUrl ? tr("Đăng nhập bằng Google") : tr("Vào nhanh bằng tên")}</div>
               <button
                 className="flex w-full items-center gap-2 px-4 py-3 text-left text-[15px] text-danger hover:bg-surface-highest"
                 onClick={async () => {
@@ -74,7 +76,7 @@ export default function HomePage() {
                   router.replace("/login");
                 }}
               >
-                <Icon name="logout" className="text-[20px]" /> Đăng xuất
+                <Icon name="logout" className="text-[20px]" /> {tr("Đăng xuất")}
               </button>
             </div>
           )}
@@ -84,35 +86,35 @@ export default function HomePage() {
       <div className="grid grid-cols-2 gap-3">
         <Link href="/create" className="flex h-[100px] flex-col justify-between rounded-xl bg-lime p-4 text-on-lime active:scale-[0.98]">
           <Icon name="add" className="text-[26px]" />
-          <span className="text-[17px] font-semibold">Tạo nhóm</span>
+          <span className="text-[17px] font-semibold">{tr("Tạo nhóm")}</span>
         </Link>
         <button
           onClick={() => setJoinOpen(true)}
           className="flex h-[100px] flex-col justify-between rounded-xl bg-surface-container p-4 text-left active:scale-[0.98]"
         >
           <Icon name="qr_code_scanner" className="text-[26px] text-lime" />
-          <span className="text-[17px] font-semibold">Tham gia</span>
+          <span className="text-[17px] font-semibold">{tr("Tham gia")}</span>
         </button>
       </div>
 
       <section>
-        <SectionHeader>Thử ngay</SectionHeader>
+        <SectionHeader>{tr("Thử ngay")}</SectionHeader>
         <Link href={`/s/${DEMO_CODE}`} className="flex items-center gap-3 rounded-xl bg-surface-container px-4 py-3 hover:bg-surface-high">
           <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-surface-high text-lime">
             <Icon name="play_circle" />
           </span>
           <span className="flex-1">
-            <span className="block text-[17px]">Nhóm demo · Nguyễn Huệ</span>
-            <span className="block text-[13px] text-2nd">9 bạn mô phỏng đang đi theo lộ trình 4 điểm</span>
+            <span className="block text-[17px]">{tr("Nhóm demo · Nguyễn Huệ")}</span>
+            <span className="block text-[13px] text-2nd">{tr("9 bạn mô phỏng đang đi theo lộ trình 4 điểm")}</span>
           </span>
           <Icon name="chevron_right" className="text-3rd" />
         </Link>
       </section>
 
       <section>
-        <SectionHeader>Chuyến gần đây</SectionHeader>
+        <SectionHeader>{tr("Chuyến gần đây")}</SectionHeader>
         {trips.length === 0 ? (
-          <p className="rounded-xl bg-surface-container px-4 py-5 text-center text-[15px] text-2nd">Chưa có chuyến nào. Tạo nhóm đầu tiên nhé!</p>
+          <p className="rounded-xl bg-surface-container px-4 py-5 text-center text-[15px] text-2nd">{tr("Chưa có chuyến nào. Tạo nhóm đầu tiên nhé!")}</p>
         ) : (
           <div className="overflow-hidden rounded-xl bg-surface-container">
             {trips.map((t, i) => (
@@ -144,8 +146,8 @@ export default function HomePage() {
             className="w-full max-w-md rounded-t-2xl bg-surface-container p-4 pb-safe sm:rounded-2xl"
           >
             <div className="mx-auto mb-4 h-1 w-9 rounded-full bg-white/20 sm:hidden" />
-            <h2 className="text-[20px] font-semibold">Tham gia nhóm</h2>
-            <p className="mt-1 text-[15px] text-2nd">Nhập mã 6 số, hoặc dùng camera quét mã QR của trưởng nhóm.</p>
+            <h2 className="text-[20px] font-semibold">{tr("Tham gia nhóm")}</h2>
+            <p className="mt-1 text-[15px] text-2nd">{tr("Nhập mã 6 số, hoặc dùng camera quét mã QR của trưởng nhóm.")}</p>
             <input
               autoFocus
               inputMode="numeric"
@@ -155,7 +157,7 @@ export default function HomePage() {
               className="mt-4 h-14 w-full rounded-xl bg-surface-high text-center text-[28px] font-semibold tracking-[0.3em] outline-none placeholder:text-3rd"
             />
             <Button type="submit" variant="primary" className="mt-4 w-full" disabled={code.length !== 6}>
-              Vào nhóm
+              {tr("Vào nhóm")}
             </Button>
           </form>
         </div>

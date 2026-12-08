@@ -9,6 +9,7 @@ import { useProfile } from "@/hooks/useProfile";
 import { MAX_SESSION_HOURS, MAX_STOPS } from "@/lib/config";
 import { createSession } from "@/lib/sessions";
 import type { Stop } from "@/lib/types";
+import { tr } from "@/i18n";
 
 const MapView = dynamic(() => import("@/components/MapView"), { ssr: false });
 
@@ -50,15 +51,15 @@ export default function CreatePage() {
 
   async function submit() {
     if (!me) return;
-    if (!name.trim()) return setErr("Đặt tên cho buổi đi chơi nhé");
-    if (tooLong) return setErr(`Phiên tối đa ${MAX_SESSION_HOURS} giờ`);
+    if (!name.trim()) return setErr(tr("Đặt tên cho buổi đi chơi nhé"));
+    if (tooLong) return setErr(tr("Phiên tối đa {h} giờ", { h: MAX_SESSION_HOURS }));
     setSaving(true);
     setErr(null);
     try {
       const s = await createSession(me, { name: name.trim(), endsAt: endInfo.iso, alertRadiusM: radius, stops });
       router.push(`/s/${s.code}`);
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Không tạo được nhóm");
+      setErr(e instanceof Error ? e.message : tr("Không tạo được nhóm"));
       setSaving(false);
     }
   }
@@ -70,44 +71,44 @@ export default function CreatePage() {
       <div className="flex min-h-dvh flex-col gap-6 px-4 pb-safe pt-2 lg:min-h-0 lg:px-0">
         <NavBar
           left={
-            <Link href="/home" aria-label="Quay lại" className="-ml-2 flex h-11 w-11 items-center justify-center text-lime">
+            <Link href="/home" aria-label={tr("Quay lại")} className="-ml-2 flex h-11 w-11 items-center justify-center text-lime">
               <Icon name="chevron_left" className="text-[28px]" />
             </Link>
           }
-          title="Tạo nhóm"
+          title={tr("Tạo nhóm")}
           right={
             <Link href="/home" className="text-[17px] text-lime">
-              Huỷ
+              {tr("Huỷ")}
             </Link>
           }
         />
 
         <section>
-          <div className="px-4 pb-2 text-[13px] uppercase text-2nd">Thông tin</div>
+          <div className="px-4 pb-2 text-[13px] uppercase text-2nd">{tr("Thông tin")}</div>
           <div className="overflow-hidden rounded-xl bg-surface-container">
             <label className="relative flex min-h-11 items-center gap-3 px-4">
-              <span className="text-[17px]">Tên</span>
+              <span className="text-[17px]">{tr("Tên")}</span>
               <input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 maxLength={40}
-                placeholder="Nguyễn Huệ giao thừa"
+                placeholder={tr("Nguyễn Huệ giao thừa")}
                 className="min-w-0 flex-1 bg-transparent text-right text-[17px] text-2nd outline-none placeholder:text-3rd"
               />
               <span className="absolute bottom-0 left-4 right-0 h-px bg-white/[0.08]" />
             </label>
             <label className="flex min-h-11 items-center gap-3 px-4">
-              <span className="flex-1 text-[17px]">Kết thúc lúc</span>
+              <span className="flex-1 text-[17px]">{tr("Kết thúc lúc")}</span>
               <input type="time" value={end} onChange={(e) => setEnd(e.target.value)} className="bg-transparent text-[17px] text-2nd outline-none" />
             </label>
           </div>
           <p className={`px-4 pt-2 text-[13px] ${tooLong ? "text-danger" : "text-3rd"}`}>
-            Tự tắt chia sẻ sau {endInfo.hours.toFixed(1).replace(".", ",")} giờ{tooLong ? ` · tối đa ${MAX_SESSION_HOURS} giờ` : ""}
+            {tr("Tự tắt chia sẻ sau {h} giờ", { h: endInfo.hours.toFixed(1) })}{tooLong ? ` · ${tr("tối đa {h} giờ", { h: MAX_SESSION_HOURS })}` : ""}
           </p>
         </section>
 
         <section>
-          <div className="px-4 pb-2 text-[13px] uppercase text-2nd">Cảnh báo khi cách nhóm</div>
+          <div className="px-4 pb-2 text-[13px] uppercase text-2nd">{tr("Cảnh báo khi cách nhóm")}</div>
           <Segmented
             value={radius}
             onChange={setRadius}
@@ -121,9 +122,9 @@ export default function CreatePage() {
 
         <section>
           <div className="flex items-center justify-between px-4 pb-2 text-[13px] uppercase text-2nd">
-            <span>Lộ trình · {stops.length ? `${stops.length} điểm dừng` : "tuỳ chọn"}</span>
+            <span>{tr("Lộ trình")} · {stops.length ? tr("{n} điểm dừng", { n: stops.length }) : tr("tuỳ chọn")}</span>
             <button type="button" onClick={() => setAi(true)} className="flex items-center gap-1 normal-case text-lime">
-              <Icon name="auto_awesome" className="text-[16px]" /> Gợi ý bằng AI
+              <Icon name="auto_awesome" className="text-[16px]" /> {tr("Gợi ý bằng AI")}
             </button>
           </div>
           {stops.length > 0 && <StopList stops={stops} onChange={setStops} />}
@@ -133,18 +134,18 @@ export default function CreatePage() {
             onClick={() => setAdding(true)}
             className={`flex min-h-11 w-full items-center gap-3 bg-surface-container px-4 text-[17px] text-lime disabled:opacity-40 ${stops.length ? "mt-px rounded-b-xl" : "rounded-xl"}`}
           >
-            <Icon name="add" /> Thêm điểm dừng
+            <Icon name="add" /> {tr("Thêm điểm dừng")}
           </button>
           <p className="flex gap-1.5 px-4 pt-2 text-[13px] text-3rd">
             <Icon name="shield" className="mt-px text-[14px]" />
-            Điểm đang tới là nơi tập trung khi có người lạc. Vị trí chỉ chia sẻ trong buổi này và tự xoá sau 24 giờ.
+            {tr("Điểm đang tới là nơi tập trung khi có người lạc. Vị trí chỉ chia sẻ trong buổi này và tự xoá sau 24 giờ.")}
           </p>
         </section>
 
         <div className="mt-auto flex flex-col gap-2 pb-2">
           {err && <p className="text-center text-[15px] text-danger">{err}</p>}
           <Button variant="primary" onClick={submit} disabled={saving}>
-            {saving ? "Đang tạo…" : "Tạo nhóm"}
+            {saving ? tr("Đang tạo…") : tr("Tạo nhóm")}
           </Button>
         </div>
       </div>
@@ -159,7 +160,7 @@ export default function CreatePage() {
         />
         {stops.length === 0 && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <p className="rounded-xl bg-surface-container/90 px-4 py-3 text-[15px] text-2nd">Thêm điểm dừng để xem lộ trình trên bản đồ</p>
+            <p className="rounded-xl bg-surface-container/90 px-4 py-3 text-[15px] text-2nd">{tr("Thêm điểm dừng để xem lộ trình trên bản đồ")}</p>
           </div>
         )}
       </div>

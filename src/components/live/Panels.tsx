@@ -9,14 +9,15 @@ import { minutesAgo, presenceOf } from "@/lib/presence";
 import { arrivedMembers } from "@/lib/stops";
 import type { Member } from "@/lib/types";
 import { mapsLink } from "./Overlays";
+import { tr } from "@/i18n";
 
 function statusLine(m: Member, now: number): { text: string; tone: "ok" | "warn" | "muted" } {
   const p = presenceOf(m, now);
-  if (p === "hidden") return { text: "Đang tạm ẩn vị trí", tone: "muted" };
-  if (p === "unknown") return { text: "Chưa có vị trí", tone: "muted" };
-  if (p === "left_app") return { text: `Đã thoát app · ${minutesAgo(m.lastSeenAt, now)}`, tone: "muted" };
-  if (p === "stale") return { text: `Mất sóng · vị trí cuối ${minutesAgo(m.loc!.t, now)}`, tone: "warn" };
-  return { text: `Cập nhật ${minutesAgo(m.loc!.t, now)}`, tone: "ok" };
+  if (p === "hidden") return { text: tr("Đang tạm ẩn vị trí"), tone: "muted" };
+  if (p === "unknown") return { text: tr("Chưa có vị trí"), tone: "muted" };
+  if (p === "left_app") return { text: tr("Đã thoát app · {ago}", { ago: minutesAgo(m.lastSeenAt, now) }), tone: "muted" };
+  if (p === "stale") return { text: tr("Mất sóng · vị trí cuối {ago}", { ago: minutesAgo(m.loc!.t, now) }), tone: "warn" };
+  return { text: tr("Cập nhật {ago}", { ago: minutesAgo(m.loc!.t, now) }), tone: "ok" };
 }
 
 export function NextStopCard({ L, onOpen }: { L: LiveSession; onOpen: () => void }) {
@@ -29,10 +30,10 @@ export function NextStopCard({ L, onOpen }: { L: LiveSession; onOpen: () => void
         {s.currentStop + 1}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[12px] uppercase tracking-wide text-2nd">Điểm tiếp theo · {s.currentStop + 1}/{s.stops.length}</span>
+        <span className="block text-[12px] uppercase tracking-wide text-2nd">{tr("Điểm tiếp theo · {i}/{n}", { i: s.currentStop + 1, n: s.stops.length })}</span>
         <span className="block truncate text-[17px] font-semibold">{stop.name}</span>
         <span className="block truncate text-[13px] text-2nd">
-          {[stop.plannedAt && `Hẹn ${stop.plannedAt}`, L.distToStop != null && `cách bạn ${formatDistance(L.distToStop)}`].filter(Boolean).join(" · ")}
+          {[stop.plannedAt && tr("Hẹn {t}", { t: stop.plannedAt }), L.distToStop != null && tr("cách bạn {d}", { d: formatDistance(L.distToStop) })].filter(Boolean).join(" · ")}
         </span>
       </span>
       <Icon name="chevron_right" className="text-3rd" />
@@ -49,11 +50,11 @@ export function MembersPanel({ L, onSelect }: { L: LiveSession; onSelect: (id: s
   const rc = L.rollcall;
   return (
     <div>
-      <SectionHeader right={rc ? <span className="normal-case text-lime">Điểm danh {L.members.filter((m) => m.rollcallAck === rc.id).length}/{L.members.length}</span> : undefined}>
-        Thành viên · xa nhất ở trên
+      <SectionHeader right={rc ? <span className="normal-case text-lime">{tr("Điểm danh {a}/{n}", { a: L.members.filter((m) => m.rollcallAck === rc.id).length, n: L.members.length })}</span> : undefined}>
+        {tr("Thành viên · xa nhất ở trên")}
       </SectionHeader>
       <div className="overflow-hidden rounded-xl bg-surface-high">
-        {list.length === 0 && <p className="px-4 py-4 text-[15px] text-2nd">Chưa có ai khác trong nhóm. Chia sẻ mã để mời bạn bè.</p>}
+        {list.length === 0 && <p className="px-4 py-4 text-[15px] text-2nd">{tr("Chưa có ai khác trong nhóm. Chia sẻ mã để mời bạn bè.")}</p>}
         {list.map(({ m, d }, i) => {
           const st = statusLine(m, L.now);
           const sep = L.separated.includes(m.id);
@@ -64,13 +65,13 @@ export function MembersPanel({ L, onSelect }: { L: LiveSession; onSelect: (id: s
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1.5 text-[17px] font-semibold">
                   {m.name}
-                  {m.role === "owner" && <span className="rounded bg-surface-highest px-1.5 text-[10px] font-semibold uppercase text-2nd">Trưởng nhóm</span>}
+                  {m.role === "owner" && <span className="rounded bg-surface-highest px-1.5 text-[10px] font-semibold uppercase text-2nd">{tr("Trưởng nhóm")}</span>}
                   {rc && m.rollcallAck === rc.id && <Icon name="check_circle" className="text-[16px] text-lime" fill />}
                 </span>
                 <span className={cx("flex items-center gap-1 truncate text-[13px]", st.tone === "warn" ? "text-warn" : "text-2nd")}>
                   {m.battery != null && m.battery < 20 && <Icon name="battery_alert" className="text-[15px] text-warn" />}
                   {st.text}
-                  {m.battery != null && ` · Pin ${m.battery}%`}
+                  {m.battery != null && ` · ${tr("Pin {p}%", { p: m.battery })}`}
                 </span>
               </span>
               <span className={cx("text-[17px] font-semibold", sep && "text-danger")}>{d != null ? formatDistance(d) : "—"}</span>
@@ -93,7 +94,7 @@ export function ChatPanel({ L, onSelect }: { L: LiveSession; onSelect: (id: stri
   return (
     <div className="flex h-full min-h-0 flex-col gap-3">
       <div className="no-scrollbar flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
-        {L.chat.length === 0 && <p className="py-6 text-center text-[15px] text-2nd">Chưa có tin nhắn. Tin nhắn tự xoá cùng phiên.</p>}
+        {L.chat.length === 0 && <p className="py-6 text-center text-[15px] text-2nd">{tr("Chưa có tin nhắn. Tin nhắn tự xoá cùng phiên.")}</p>}
         {L.chat.map((c) => {
           if (c.kind === "system")
             return (
@@ -115,11 +116,11 @@ export function ChatPanel({ L, onSelect }: { L: LiveSession; onSelect: (id: stri
             );
           return (
             <div key={c.id} className="flex items-end gap-2">
-              <button onClick={() => c.userId && onSelect(c.userId)} aria-label={`Xem ${m?.name ?? "bạn"} trên bản đồ`}>
+              <button onClick={() => c.userId && onSelect(c.userId)} aria-label={tr("Xem {name} trên bản đồ", { name: m?.name ?? tr("bạn") })}>
                 <Avatar name={m?.name ?? "?"} color={m?.color ?? "#9FB0E6"} src={m?.avatarUrl} size={28} />
               </button>
               <div className="max-w-[78%]">
-                <div className="mb-0.5 text-[12px] text-2nd">{m?.name ?? "Thành viên"}</div>
+                <div className="mb-0.5 text-[12px] text-2nd">{m?.name ?? tr("Thành viên")}</div>
                 <span className="inline-block rounded-2xl rounded-bl-sm bg-surface-high px-3 py-2 text-[15px]">{c.body}</span>
               </div>
             </div>
@@ -131,8 +132,8 @@ export function ChatPanel({ L, onSelect }: { L: LiveSession; onSelect: (id: stri
         <>
           <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
             {QUICK_REPLIES.map((q) => (
-              <button key={q} onClick={() => L.sendChat(q, "quick")} className="shrink-0 rounded-full bg-surface-high px-3 py-1.5 text-[13px]">
-                {q}
+              <button key={q} onClick={() => L.sendChat(tr(q), "quick")} className="shrink-0 rounded-full bg-surface-high px-3 py-1.5 text-[13px]">
+                {tr(q)}
               </button>
             ))}
           </div>
@@ -148,10 +149,10 @@ export function ChatPanel({ L, onSelect }: { L: LiveSession; onSelect: (id: stri
               value={text}
               onChange={(e) => setText(e.target.value)}
               maxLength={300}
-              placeholder="Nhắn cho nhóm…"
+              placeholder={tr("Nhắn cho nhóm…")}
               className="h-9 flex-1 rounded-full bg-surface-high px-4 text-[15px] outline-none placeholder:text-3rd"
             />
-            <button aria-label="Gửi" disabled={!text.trim()} className="flex h-9 w-9 items-center justify-center rounded-full bg-lime text-on-lime disabled:opacity-40">
+            <button aria-label={tr("Gửi")} disabled={!text.trim()} className="flex h-9 w-9 items-center justify-center rounded-full bg-lime text-on-lime disabled:opacity-40">
               <Icon name="arrow_upward" className="text-[20px]" />
             </button>
           </form>
@@ -168,7 +169,7 @@ function Sheet({ title, onClose, children }: { title: string; onClose: () => voi
         <div className="mx-auto h-1 w-9 rounded-full bg-white/20 lg:hidden" />
         <div className="flex items-center justify-between">
           <h2 className="text-[20px] font-semibold">{title}</h2>
-          <button aria-label="Đóng" onClick={onClose} className="flex h-8 w-8 items-center justify-center rounded-full bg-surface-high">
+          <button aria-label={tr("Đóng")} onClick={onClose} className="flex h-8 w-8 items-center justify-center rounded-full bg-surface-high">
             <Icon name="close" className="text-[18px]" />
           </button>
         </div>
@@ -190,17 +191,17 @@ export function StopSheet({ L, onClose, onRoute }: { L: LiveSession; onClose: ()
   return (
     <Sheet title={stop.name} onClose={onClose}>
       <p className="-mt-3 text-[13px] text-2nd">
-        Điểm dừng {s.currentStop + 1}/{s.stops.length}
-        {L.distToStop != null && ` · cách bạn ${formatDistance(L.distToStop)} · ${L.walkMin} phút đi bộ`}
-        {stop.plannedAt && ` · hẹn ${stop.plannedAt}`}
+        {tr("Điểm dừng {i}/{n}", { i: s.currentStop + 1, n: s.stops.length })}
+        {L.distToStop != null && ` · ${tr("cách bạn {d} · {m} phút đi bộ", { d: formatDistance(L.distToStop), m: L.walkMin ?? 0 })}`}
+        {stop.plannedAt && ` · ${tr("hẹn {t}", { t: stop.plannedAt })}`}
       </p>
       <div className="flex flex-col gap-2.5 rounded-xl bg-surface-high p-4">
         <div className="flex items-center">
           <span className="flex-1 text-[15px] font-semibold">
-            Đã tới {arrived.length}/{live.length}
+            {tr("Đã tới {a}/{n}", { a: arrived.length, n: live.length })}
           </span>
           <span className="truncate text-[13px] text-2nd">
-            {missing.length ? `Thiếu: ${missing.slice(0, 2).map((m) => m.name).join(", ")}${missing.length > 2 ? ` +${missing.length - 2}` : ""}` : "Đủ người"}
+            {missing.length ? tr("Thiếu: {names}", { names: missing.slice(0, 2).map((m) => m.name).join(", ") + (missing.length > 2 ? ` +${missing.length - 2}` : "") }) : tr("Đủ người")}
           </span>
         </div>
         <div className="h-1 overflow-hidden rounded-full bg-white/10">
@@ -213,11 +214,11 @@ export function StopSheet({ L, onClose, onRoute }: { L: LiveSession; onClose: ()
             </span>
           ))}
         </div>
-        <p className="text-[12px] text-3rd">Tự chuyển sang điểm tiếp theo khi 80% thành viên đã tới (trong bán kính 50 m).</p>
+        <p className="text-[12px] text-3rd">{tr("Tự chuyển sang điểm tiếp theo khi 80% thành viên đã tới (trong bán kính 50 m).")}</p>
       </div>
       {after && (
         <div>
-          <SectionHeader>Tiếp theo</SectionHeader>
+          <SectionHeader>{tr("Tiếp theo")}</SectionHeader>
           <div className="flex items-center gap-3 rounded-xl bg-surface-high px-4 py-3">
             <span className="flex h-7 w-7 items-center justify-center rounded-full bg-surface-highest text-[13px] font-semibold">{s.currentStop + 2}</span>
             <span>
@@ -229,15 +230,15 @@ export function StopSheet({ L, onClose, onRoute }: { L: LiveSession; onClose: ()
       )}
       <div className="flex gap-3">
         <a href={mapsLink(stop.lat, stop.lng)} target="_blank" rel="noreferrer" className="flex h-[50px] flex-1 items-center justify-center rounded-xl bg-lime text-[17px] font-semibold text-on-lime">
-          Chỉ đường
+          {tr("Chỉ đường")}
         </a>
         <Button className="flex-1" onClick={onRoute}>
-          Lộ trình
+          {tr("Lộ trình")}
         </Button>
       </div>
       {L.isOwner && after && (
         <button onClick={() => void L.advanceStop().then(onClose)} className="text-[15px] text-lime">
-          Chuyển sang điểm tiếp theo
+          {tr("Chuyển sang điểm tiếp theo")}
         </button>
       )}
     </Sheet>
@@ -248,7 +249,7 @@ export function RouteSheet({ L, onClose }: { L: LiveSession; onClose: () => void
   const s = L.session!;
   const [adding, setAdding] = useState(false);
   return (
-    <Sheet title="Lộ trình" onClose={onClose}>
+    <Sheet title={tr("Lộ trình")} onClose={onClose}>
       {s.stops.length ? (
         <StopList
           stops={s.stops}
@@ -257,11 +258,11 @@ export function RouteSheet({ L, onClose }: { L: LiveSession; onClose: () => void
           onChange={(stops) => void L.updateStops(stops)}
         />
       ) : (
-        <p className="text-[15px] text-2nd">Nhóm này chưa có lộ trình.</p>
+        <p className="text-[15px] text-2nd">{tr("Nhóm này chưa có lộ trình.")}</p>
       )}
       {L.isOwner && !L.isDemo && (
         <button onClick={() => setAdding(true)} className="flex min-h-11 items-center gap-2 text-[17px] text-lime">
-          <Icon name="add" /> Thêm điểm dừng
+          <Icon name="add" /> {tr("Thêm điểm dừng")}
         </button>
       )}
       {adding && (
@@ -293,20 +294,20 @@ export function MemberSheet({ L, id, onClose }: { L: LiveSession; id: string; on
         </div>
         <div className={cx("truncate text-[13px]", st.tone === "warn" ? "text-warn" : "text-2nd")}>
           {st.text}
-          {m.battery != null && ` · Pin ${m.battery}%`}
+          {m.battery != null && ` · ${tr("Pin {p}%", { p: m.battery })}`}
         </div>
       </div>
       {m.loc && (
-        <a href={mapsLink(m.loc.lat, m.loc.lng)} target="_blank" rel="noreferrer" aria-label="Chỉ đường" className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-high">
+        <a href={mapsLink(m.loc.lat, m.loc.lng)} target="_blank" rel="noreferrer" aria-label={tr("Chỉ đường")} className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-high">
           <Icon name="directions_walk" className="text-[20px]" />
         </a>
       )}
       {m.id !== L.me?.id && !L.viewer && (
-        <button aria-label="Gọi về" title="Gọi về (rung máy)" onClick={() => L.nudge(m.id)} className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-high">
+        <button aria-label={tr("Gọi về")} title={tr("Gọi về (rung máy)")} onClick={() => L.nudge(m.id)} className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-high">
           <Icon name="notifications_active" className="text-[20px]" />
         </button>
       )}
-      <button aria-label="Đóng" onClick={onClose} className="flex h-9 w-7 items-center justify-center text-3rd">
+      <button aria-label={tr("Đóng")} onClick={onClose} className="flex h-9 w-7 items-center justify-center text-3rd">
         <Icon name="close" className="text-[18px]" />
       </button>
     </div>

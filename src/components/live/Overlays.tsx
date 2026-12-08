@@ -4,6 +4,7 @@ import { Avatar, Button, Icon, IconButton } from "@/components/ui";
 import type { LiveSession } from "@/hooks/useLiveSession";
 import { askNotificationPermission, isIOS, isStandalone } from "@/lib/device";
 import { formatDistance, walkingMinutes } from "@/lib/geo";
+import { tr } from "@/i18n";
 
 export function mapsLink(lat: number, lng: number) {
   return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=walking`;
@@ -14,15 +15,15 @@ export function ConsentCard({ onAllow }: { onAllow: () => void }) {
   return (
     <div className="flex flex-col gap-3 rounded-xl bg-surface-container p-4">
       <div className="flex items-center gap-2 text-[17px] font-semibold">
-        <Icon name="location_on" className="text-lime" /> Chia sẻ vị trí trong buổi này
+        <Icon name="location_on" className="text-lime" /> {tr("Chia sẻ vị trí trong buổi này")}
       </div>
       <ul className="flex flex-col gap-1.5 text-[15px] text-2nd">
-        <li>• Chỉ người trong nhóm thấy, chỉ trong thời gian của phiên.</li>
-        <li>• Hết giờ tự tắt. Dữ liệu vị trí tự xoá sau 24 giờ.</li>
-        <li>• Giữ trang mở hoặc bật chế độ bỏ túi thì vị trí mới được cập nhật.</li>
+        <li>{tr("• Chỉ người trong nhóm thấy, chỉ trong thời gian của phiên.")}</li>
+        <li>{tr("• Hết giờ tự tắt. Dữ liệu vị trí tự xoá sau 24 giờ.")}</li>
+        <li>{tr("• Giữ trang mở hoặc bật chế độ bỏ túi thì vị trí mới được cập nhật.")}</li>
       </ul>
       <Button size="md" onClick={onAllow} icon="my_location">
-        Cho phép vị trí
+        {tr("Cho phép vị trí")}
       </Button>
     </div>
   );
@@ -40,24 +41,24 @@ export function AlertBanner({ L, onLocate }: { L: LiveSession; onLocate: (id: st
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5 text-[15px] font-semibold">
             <span className="h-2 w-2 shrink-0 rounded-full bg-danger" />
-            {a.isMe ? `Bạn đang cách nhóm ${formatDistance(a.distanceM)}` : `${a.name} đang cách nhóm ${formatDistance(a.distanceM)}`}
+            {a.isMe ? tr("Bạn đang cách nhóm {d}", { d: formatDistance(a.distanceM) }) : tr("{name} đang cách nhóm {d}", { name: a.name, d: formatDistance(a.distanceM) })}
           </div>
           <div className="text-[13px] text-2nd">
             {a.isMe
               ? target
-                ? `Quay về điểm ${(L.session?.currentStop ?? 0) + 1} · ${target.name}`
-                : "Quay lại gần nhóm nhé"
-              : `Vượt ngưỡng ${L.session?.alertRadiusM} m`}
+                ? tr("Quay về điểm {n} · {name}", { n: (L.session?.currentStop ?? 0) + 1, name: target.name })
+                : tr("Quay lại gần nhóm nhé")
+              : tr("Vượt ngưỡng {r} m", { r: L.session?.alertRadiusM ?? 0 })}
           </div>
         </div>
-        <button aria-label="Đóng" onClick={L.dismissAlert} className="flex h-8 w-8 items-center justify-center text-3rd">
+        <button aria-label={tr("Đóng")} onClick={L.dismissAlert} className="flex h-8 w-8 items-center justify-center text-3rd">
           <Icon name="close" className="text-[20px]" />
         </button>
       </div>
       <div className="flex items-center gap-2">
         {a.isMe && target ? (
           <a href={mapsLink(target.lat, target.lng)} target="_blank" rel="noreferrer" className="flex h-9 flex-1 items-center justify-center rounded-[10px] bg-lime text-[15px] font-semibold text-on-lime">
-            Chỉ đường về · {walkingMinutes(L.distToStop ?? 0)} phút
+            {tr("Chỉ đường về · {m} phút", { m: walkingMinutes(L.distToStop ?? 0) })}
           </a>
         ) : (
           <>
@@ -65,14 +66,14 @@ export function AlertBanner({ L, onLocate }: { L: LiveSession; onLocate: (id: st
               onClick={() => onLocate(a.userId)}
               className="flex h-9 flex-1 items-center justify-center rounded-[10px] bg-lime text-[15px] font-semibold text-on-lime"
             >
-              Xem vị trí
+              {tr("Xem vị trí")}
             </button>
             {m?.loc && (
-              <a href={mapsLink(m.loc.lat, m.loc.lng)} target="_blank" rel="noreferrer" aria-label="Chỉ đường" className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-high">
+              <a href={mapsLink(m.loc.lat, m.loc.lng)} target="_blank" rel="noreferrer" aria-label={tr("Chỉ đường")} className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-high">
                 <Icon name="directions_walk" className="text-[20px]" />
               </a>
             )}
-            <IconButton icon="notifications_active" label="Gọi về (rung máy)" onClick={() => L.nudge(a.userId)} />
+            <IconButton icon="notifications_active" label={tr("Gọi về (rung máy)")} onClick={() => L.nudge(a.userId)} />
           </>
         )}
       </div>
@@ -104,21 +105,21 @@ export function PocketMode({ L }: { L: LiveSession }) {
           <span className="pulse-ring absolute h-14 w-14 rounded-full border border-lime/40" />
           <span className="h-2.5 w-2.5 rounded-full bg-lime" />
         </span>
-        <p className="text-[17px] font-semibold text-white/60">Đang chia sẻ vị trí</p>
+        <p className="text-[17px] font-semibold text-white/60">{tr("Đang chia sẻ vị trí")}</p>
         <p className="text-[13px] text-white/35">
-          {online} người online
+          {tr("{n} người online", { n: online })}
           {stop ? (
             <>
               <br />
-              Đang tới điểm {(L.session?.currentStop ?? 0) + 1}/{L.session?.stops.length} · {stop.name}
+              {tr("Đang tới điểm {i}/{n} · {name}", { i: (L.session?.currentStop ?? 0) + 1, n: L.session?.stops.length ?? 0, name: stop.name })}
             </>
           ) : null}
         </p>
-        {L.alert && <p className="mt-2 text-[13px] text-danger/80">{L.alert.isMe ? "Bạn đang xa nhóm" : `${L.alert.name} đang tách nhóm`}</p>}
+        {L.alert && <p className="mt-2 text-[13px] text-danger/80">{L.alert.isMe ? tr("Bạn đang xa nhóm") : tr("{name} đang tách nhóm", { name: L.alert.name })}</p>}
       </div>
       <div className="flex flex-col gap-1 pb-6 text-[13px] text-white/35">
-        <span>Chạm hai lần để mở bản đồ</span>
-        <span className="text-[12px]">Màn hình đen giúp tiết kiệm pin, vị trí vẫn được cập nhật</span>
+        <span>{tr("Chạm hai lần để mở bản đồ")}</span>
+        <span className="text-[12px]">{tr("Màn hình đen giúp tiết kiệm pin, vị trí vẫn được cập nhật")}</span>
       </div>
     </div>
   );
@@ -128,15 +129,15 @@ export function RollcallPrompt({ L }: { L: LiveSession }) {
   const r = L.rollcall;
   const me = L.me ? L.membersById[L.me.id] : null;
   if (!r || !me || me.rollcallAck === r.id || r.by === me.id) return null;
-  const by = L.membersById[r.by]?.name ?? "Trưởng nhóm";
+  const by = L.membersById[r.by]?.name ?? tr("Trưởng nhóm");
   return (
     <div className="pointer-events-auto flex items-center gap-3 rounded-2xl bg-surface-container/95 p-3.5 shadow-2xl backdrop-blur">
       <Icon name="checklist" className="text-lime" />
       <div className="flex-1 text-[15px]">
-        <b>{by}</b> đang điểm danh
+        <b>{by}</b> {tr("đang điểm danh")}
       </div>
       <button onClick={L.ackRollcall} className="h-9 rounded-[10px] bg-lime px-4 text-[15px] font-semibold text-on-lime">
-        Có mặt
+        {tr("Có mặt")}
       </button>
     </div>
   );
@@ -167,7 +168,7 @@ export function NotifyHint() {
     <div className="flex items-center gap-3 rounded-xl bg-surface-high px-3 py-2.5 text-[13px]">
       <Icon name="notifications" className="text-lime" />
       <span className="flex-1 text-2nd">
-        {state === "ios" ? "Trên iPhone: bấm Chia sẻ → Thêm vào MH chính để nhận cảnh báo" : "Bật thông báo để nhận cảnh báo tách nhóm"}
+        {state === "ios" ? tr("Trên iPhone: bấm Chia sẻ → Thêm vào MH chính để nhận cảnh báo") : tr("Bật thông báo để nhận cảnh báo tách nhóm")}
       </span>
       {state === "ask" && (
         <button
@@ -177,10 +178,10 @@ export function NotifyHint() {
             setState("hidden");
           }}
         >
-          Bật
+          {tr("Bật")}
         </button>
       )}
-      <button aria-label="Ẩn" onClick={() => setState("hidden")} className="text-3rd">
+      <button aria-label={tr("Ẩn")} onClick={() => setState("hidden")} className="text-3rd">
         <Icon name="close" className="text-[18px]" />
       </button>
     </div>
