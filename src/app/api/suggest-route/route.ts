@@ -313,24 +313,33 @@ async function openAICompatible(system: string, user: string): Promise<string> {
   for (const model of modelChain()) {
     for (let attempt = 0; attempt < 2; attempt++) {
       if (attempt) await wait(1200);
-      const r = await fetch(`${base}/chat/completions`, {
-        method: "POST",
-        headers: {
-          authorization: `Bearer ${process.env.AI_API_KEY}`,
-          "content-type": "application/json",
-        },
-        signal: AbortSignal.timeout(25_000),
-        body: JSON.stringify({
-          model,
-          max_tokens: 1200,
-          temperature: 0.4,
-          response_format: { type: "json_object" }, // small models otherwise drop quotes now and then
-          messages: [
-            { role: "system", content: system },
-            { role: "user", content: user },
-          ],
-        }),
-      });
+      let r: Response;
+      try {
+        r = await fetch(`${base}/chat/completions`, {
+          method: "POST",
+          headers: {
+            authorization: `Bearer ${process.env.AI_API_KEY}`,
+            "content-type": "application/json",
+          },
+          signal: AbortSignal.timeout(15_000),
+          body: JSON.stringify({
+            model,
+            max_tokens: 1200,
+            temperature: 0.4,
+            response_format: { type: "json_object" }, // small models otherwise drop quotes now and then
+            messages: [
+              { role: "system", content: system },
+              { role: "user", content: user },
+            ],
+          }),
+        });
+      } catch (e) {
+        // A model that does not answer in time is treated as busy: skip straight to the next one.
+        const detail = `${model} → ${e instanceof Error ? e.message : String(e)}`;
+        console.warn(`[suggest-route] ${detail}`);
+        last = new AiError("ai_busy", detail);
+        break;
+      }
       if (r.ok) {
         const j = (await r.json()) as {
           choices?: { message?: { content?: string } }[];
