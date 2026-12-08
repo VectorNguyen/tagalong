@@ -147,6 +147,7 @@ export const EN: Record<string, string> = {
   "AI đã hết lượt dùng miễn phí lúc này, đây là lộ trình mẫu. Thử lại sau ít phút nhé.": "The AI has run out of free requests for now, so this is a sample route. Try again in a few minutes.",
   "AI không tìm được vị trí các địa điểm, đây là lộ trình mẫu. Thử ghi rõ tên quán hoặc khu vực hơn nhé.": "The AI couldn't locate the places, so this is a sample route. Try naming specific spots or the area.",
   "AI đang gặp lỗi, đây là lộ trình mẫu. Thử lại sau nhé.": "The AI ran into an error, so this is a sample route. Please try again later.",
+  "Máy chủ AI đang quá tải, đây là lộ trình mẫu. Bấm Gợi ý lại sau ít phút nhé.": "The AI service is overloaded right now, so this is a sample route. Tap Suggest again in a few minutes.",
   "Dùng lộ trình này": "Use this route",
   "Gợi ý lại": "Suggest again",
   "Đang gợi ý…": "Suggesting…",
