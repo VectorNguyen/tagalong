@@ -5,6 +5,8 @@ export type Profile = {
   name: string;
   avatarUrl?: string | null;
   demo?: boolean;
+  /** signed in with Google rather than a quick name */
+  google?: boolean;
 };
 
 export type StopStatus = "done" | "current" | "next";

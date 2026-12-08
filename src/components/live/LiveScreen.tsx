@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { FullScreenMessage, Icon, Spinner, cx } from "@/components/ui";
 import { useLiveSession, type LiveSession } from "@/hooks/useLiveSession";
 import { Lobby } from "./Lobby";
+import { ProfileSheet } from "@/components/ProfileSheet";
 import { AlertBanner, ConsentCard, NotifyHint, PocketMode, RollcallPrompt, Toast } from "./Overlays";
 import { ChatPanel, MemberSheet, MembersPanel, NextStopCard, RouteSheet, StopSheet } from "./Panels";
 import { getLang, setLang, tr } from "@/i18n";
@@ -92,7 +93,7 @@ function PanelBody({
   );
 }
 
-function Menu({ L, onClose }: { L: LiveSession; onClose: () => void }) {
+function Menu({ L, onClose, onProfile }: { L: LiveSession; onClose: () => void; onProfile: () => void }) {
   const router = useRouter();
   const me = L.me ? L.membersById[L.me.id] : undefined;
   const item = (icon: string, label: string, fn: () => void, danger = false) => (
@@ -116,6 +117,7 @@ function Menu({ L, onClose }: { L: LiveSession; onClose: () => void }) {
           if (!L.useRealGps) L.grantConsent();
           L.setUseRealGps(!L.useRealGps);
         })}
+        {L.me && item("account_circle", tr("Đổi tên & ảnh"), onProfile)}
         {item("translate", getLang() === "vi" ? "English" : "Tiếng Việt", () => setLang(getLang() === "vi" ? "en" : "vi"))}
         {item("ios_share", tr("Mời thêm người"), () => {
           const url = `${window.location.origin}/s/${L.session!.code}`;
@@ -135,7 +137,7 @@ export function LiveScreen({ code }: { code: string }) {
   const router = useRouter();
   const [tab, setTab] = useState<"members" | "chat">("members");
   const [selected, setSelected] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<null | "stop" | "route" | "menu">(null);
+  const [sheet, setSheet] = useState<null | "stop" | "route" | "menu" | "profile">(null);
   const [focus, setFocus] = useState<{ lat: number; lng: number; key: number } | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [seenChat, setSeenChat] = useState(0);
@@ -283,7 +285,8 @@ export function LiveScreen({ code }: { code: string }) {
 
       {sheet === "stop" && L.nextStop && <StopSheet L={L} onClose={() => setSheet(null)} onRoute={() => setSheet("route")} />}
       {sheet === "route" && <RouteSheet L={L} onClose={() => setSheet(null)} />}
-      {sheet === "menu" && <Menu L={L} onClose={() => setSheet(null)} />}
+      {sheet === "menu" && <Menu L={L} onClose={() => setSheet(null)} onProfile={() => setTimeout(() => setSheet("profile"))} />}
+      {sheet === "profile" && L.me && <ProfileSheet me={L.me} onClose={() => setSheet(null)} onSaved={L.updateMe} />}
       <PocketMode L={L} />
       <Toast L={L} />
     </main>

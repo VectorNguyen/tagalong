@@ -75,3 +75,30 @@ test("the app switches to English and remembers it", async ({ page }) => {
   await page.reload();
   await expect(shown(page.getByText("Members · 9"))).toBeVisible();
 });
+
+// 8×8 red PNG
+const PHOTO = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGP47+CAFTEMLQkAmbNfwaFk8aAAAAAASUVORK5CYII=",
+  "base64",
+);
+
+test("people can change their name and photo any time", async ({ page }) => {
+  await page.goto("/login?next=/home");
+  await page.getByText("Vào thử").click();
+  await page.getByPlaceholder(/Tên hiển thị/).fill("Tester");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Chào Tester");
+
+  await page.getByRole("button", { name: "Hồ sơ của bạn" }).click();
+  await page.locator('input[type="file"]').setInputFiles({ name: "me.png", mimeType: "image/png", buffer: PHOTO });
+  await page.getByLabel("Tên hiển thị").fill("Vector Nguyễn");
+  await page.getByRole("button", { name: "Lưu" }).click();
+
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Chào Nguyễn");
+  const avatar = page.getByRole("button", { name: "Hồ sơ của bạn" }).locator("img");
+  await expect(avatar).toHaveAttribute("src", /^data:image\//);
+
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Chào Nguyễn");
+  await expect(page.getByRole("button", { name: "Hồ sơ của bạn" }).locator("img")).toBeVisible();
+});

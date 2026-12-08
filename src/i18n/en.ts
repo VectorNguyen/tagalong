@@ -290,6 +290,19 @@ export const EN: Record<string, string> = {
   "Xem pháo hoa": "Watch the fireworks",
   "Ăn khuya": "Late-night food",
 
+  // profile
+  "Hồ sơ của bạn": "Your profile",
+  "Đổi tên & ảnh": "Edit name & photo",
+  "Đổi ảnh": "Change photo",
+  "Xoá ảnh": "Remove photo",
+  "Tên hiển thị": "Display name",
+  "Cả nhóm sẽ thấy tên và ảnh mới ngay.": "Your group sees the new name and photo right away.",
+  "Đang lưu…": "Saving…",
+  "Lưu": "Save",
+  "Chọn một tấm ảnh nhé": "Please choose a photo",
+  "Không tải ảnh lên được": "Couldn't upload the photo",
+  "Không lưu được, thử lại nhé": "Couldn't save, please try again",
+
   // language switch
   "Chuyển sang tiếng Anh": "Switch to Vietnamese",
 };

@@ -7,6 +7,7 @@ import { minutesAgo, presenceOf } from "@/lib/presence";
 import { stopStatus } from "@/lib/stops";
 import type { LocationPoint, Member, Stop } from "@/lib/types";
 import { tr } from "@/i18n";
+import { isSafeAvatar } from "@/lib/avatar";
 
 type Props = {
   members: Member[];
@@ -34,14 +35,6 @@ const FALLBACK_STYLE = {
 /** Names come from other users: never put them into HTML unescaped. */
 function esc(v: string): string {
   return v.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
-}
-function safeUrl(u: string): string | null {
-  try {
-    const url = new URL(u);
-    return url.protocol === "https:" ? esc(url.href) : null;
-  } catch {
-    return null;
-  }
 }
 
 function circle(lat: number, lng: number, radiusM: number) {
@@ -238,7 +231,7 @@ export default function MapView({
             ? tr("Đã thoát app · {ago}", { ago: minutesAgo(mem.lastSeenAt, now) })
             : "";
       const letter = esc((mem.name.trim()[0] ?? "?").toUpperCase());
-      const img = mem.avatarUrl ? safeUrl(mem.avatarUrl) : null;
+      const img = isSafeAvatar(mem.avatarUrl) ? esc(mem.avatarUrl) : null;
       const color = /^#[0-9a-f]{6}$/i.test(mem.color) ? mem.color : "#9FB0E6";
       entry.el.innerHTML = `<div style="position:relative;display:flex;flex-direction:column;align-items:center">
         ${sep ? `<div class="pulse-ring" style="position:absolute;top:${(size - 56) / 2}px;width:56px;height:56px;border-radius:28px;border:2px solid rgba(255,107,94,.6)"></div>` : ""}
