@@ -9,14 +9,17 @@ import { DEMO_CODE, MEMBER_COLORS } from "@/lib/config";
 import { colorFor } from "@/lib/ids";
 import { readJSON } from "@/lib/storage";
 import { joinedCodes } from "@/lib/sessions";
-import type { Session } from "@/lib/types";
+import type { Profile, Session } from "@/lib/types";
+import { ProfileSheet } from "@/components/ProfileSheet";
 import type { Recap } from "@/lib/recap";
 import { tr } from "@/i18n";
 
 type Trip = { code: string; name: string; sub: string; href: string };
 
 export default function HomePage() {
-  const me = useProfile();
+  const loaded = useProfile();
+  const [edited, setEdited] = useState<Profile | null>(null);
+  const me = edited ?? loaded;
   const router = useRouter();
   const [joinOpen, setJoinOpen] = useState(false);
   const [code, setCode] = useState("");
@@ -62,25 +65,9 @@ export default function HomePage() {
           <p className="text-[15px] text-2nd">{tr("Hôm nay đi đâu?")}</p>
         </div>
         <LangToggle />
-        <div className="relative">
-          <button aria-label={tr("Tài khoản")} onClick={() => setMenu((v) => !v)}>
-            <Avatar name={me.name} src={me.avatarUrl} color={colorFor(me.id, MEMBER_COLORS)} size={36} />
-          </button>
-          {menu && (
-            <div className="absolute right-0 top-11 z-20 w-56 overflow-hidden rounded-xl bg-surface-high shadow-xl">
-              <div className="px-4 py-3 text-[13px] text-2nd">{me.demo ? tr("Tài khoản dùng thử (chỉ trên máy này)") : me.avatarUrl ? tr("Đăng nhập bằng Google") : tr("Vào nhanh bằng tên")}</div>
-              <button
-                className="flex w-full items-center gap-2 px-4 py-3 text-left text-[15px] text-danger hover:bg-surface-highest"
-                onClick={async () => {
-                  await signOut();
-                  router.replace("/login");
-                }}
-              >
-                <Icon name="logout" className="text-[20px]" /> {tr("Đăng xuất")}
-              </button>
-            </div>
-          )}
-        </div>
+        <button aria-label={tr("Hồ sơ của bạn")} onClick={() => setMenu(true)} className="rounded-full">
+          <Avatar name={me.name} src={me.avatarUrl} color={colorFor(me.id, MEMBER_COLORS)} size={36} />
+        </button>
       </header>
 
       <div className="grid grid-cols-2 gap-3">
@@ -133,6 +120,31 @@ export default function HomePage() {
           </div>
         )}
       </section>
+
+      {menu && (
+        <ProfileSheet
+          me={me}
+          onClose={() => setMenu(false)}
+          onSaved={setEdited}
+          footer={
+            <div className="flex w-full flex-col items-center gap-3 pt-1">
+              <p className="text-[13px] text-3rd">
+                {me.demo ? tr("Tài khoản dùng thử (chỉ trên máy này)") : me.google ? tr("Đăng nhập bằng Google") : tr("Vào nhanh bằng tên")}
+              </p>
+              <button
+                type="button"
+                className="flex items-center gap-2 text-[15px] text-danger"
+                onClick={async () => {
+                  await signOut();
+                  router.replace("/login");
+                }}
+              >
+                <Icon name="logout" className="text-[20px]" /> {tr("Đăng xuất")}
+              </button>
+            </div>
+          }
+        />
+      )}
 
       {joinOpen && (
         <div className="fixed inset-0 z-30 flex items-end justify-center bg-black/60 sm:items-center" onClick={() => setJoinOpen(false)}>

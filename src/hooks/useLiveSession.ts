@@ -527,6 +527,18 @@ export function useLiveSession(code: string) {
     setToast(tr("Đã gọi {name} quay về", { name: membersRef.current[to]?.name ?? tr("bạn ấy") }));
   }, []);
 
+  /** After the person edits their name or photo: update locally and tell the group right away. */
+  const updateMe = useCallback(
+    (p: Profile) => {
+      meRef.current = p;
+      setMe(p);
+      upsertMember(p.id, { name: p.name, avatarUrl: p.avatarUrl ?? null });
+      const pres = myPresence();
+      if (pres) tRef.current?.send("presence", pres);
+    },
+    [myPresence, upsertMember],
+  );
+
   // Web Push: once notifications are allowed, register this device for the group's alerts.
   const subscribePush = useCallback(async () => {
     const s = sessionRef.current;
@@ -598,6 +610,7 @@ export function useLiveSession(code: string) {
     advanceStop,
     startRollcall,
     subscribePush,
+    updateMe,
     ackRollcall,
     nudge,
     setPocket,

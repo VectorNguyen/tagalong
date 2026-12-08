@@ -48,6 +48,7 @@ The demo group simulates **9 friends** walking a 4-stop route around **Nguyễn 
 ### 1. Join the group in seconds
 - The organiser creates an outing and shares a **6-digit code, QR code or invite link**.
 - Friends join with just a display name (or Google sign-in). No app to install. It runs in the browser and can be added to the home screen.
+- **Your own profile:** tap your avatar any time to change your display name or pick a photo from your phone; the whole group sees it right away.
 - Available in **Vietnamese and English**: it follows the phone's language, and the VI / EN switch changes it any time.
 
 ### 2. See everyone on one live map
@@ -157,6 +158,7 @@ npm run lint && npm run typecheck && npm run build
 4. Add the two Supabase variables in Vercel → Environment Variables and redeploy.
 5. Optional: enable Google sign-in, AI route suggestions and Geoapify.
 6. Optional, for Web Push: run `npx web-push generate-vapid-keys`, add `NEXT_PUBLIC_VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` in Vercel, and make sure `0003_push_subscriptions.sql` has been run.
+7. For profile photos, run `0004_avatars.sql` (creates the public `avatars` storage bucket; people can only write to their own folder).
 
 </details>
 

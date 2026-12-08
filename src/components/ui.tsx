@@ -2,6 +2,7 @@
 import Link from "next/link";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { setLang, tr, useLang } from "@/i18n";
+import { isSafeAvatar } from "@/lib/avatar";
 
 export function cx(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(" ");
@@ -136,7 +137,7 @@ export function Avatar({
         opacity: dim ? 0.45 : 1,
       }}
     >
-      {src ? (
+      {isSafeAvatar(src) ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={src} alt="" className="h-full w-full object-cover" referrerPolicy="no-referrer" />
       ) : (

@@ -30,7 +30,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         {/* eslint-disable-next-line @next/next/no-page-custom-font, @next/next/google-font-display -- block avoids icon names flashing as text */}
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,300..500,0..1,0&icon_names=add,arrow_upward,auto_awesome,battery_alert,chat,check,check_circle,checklist,chevron_left,chevron_right,close,conversion_path,dark_mode,directions_walk,download,drag_handle,edit,flag,group_off,image,ios_share,keyboard_arrow_down,keyboard_arrow_up,location_on,logout,more_horiz,my_location,notifications,notifications_active,pause,person,play_arrow,play_circle,qr_code_scanner,route,schedule,search,search_off,shield,shield_lock,translate,visibility,visibility_off&display=block"
+          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,300..500,0..1,0&icon_names=account_circle,add,arrow_upward,auto_awesome,battery_alert,chat,check,check_circle,checklist,chevron_left,chevron_right,close,conversion_path,dark_mode,directions_walk,download,drag_handle,edit,flag,group_off,image,ios_share,keyboard_arrow_down,keyboard_arrow_up,location_on,logout,more_horiz,my_location,notifications,notifications_active,pause,person,photo_camera,play_arrow,play_circle,qr_code_scanner,route,schedule,search,search_off,shield,shield_lock,translate,visibility,visibility_off&display=block"
         />
       </head>
       <body className="min-h-dvh antialiased">
