@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Button, Icon, cx } from "./ui";
+import { Button, Icon, Spinner, cx } from "./ui";
 import { DEFAULT_CENTER, MAX_STOPS } from "@/lib/config";
 import { uid } from "@/lib/ids";
 import { moveStop } from "@/lib/stops";
@@ -346,6 +346,8 @@ export function AISuggestSheet({
   );
   const [loading, setLoading] = useState(false);
   const [res, setRes] = useState<Suggestion | null>(null);
+  /** the description the current result was made from; editing it offers a fresh suggestion */
+  const [askedFor, setAskedFor] = useState("");
   const [err, setErr] = useState<string | null>(null);
 
   async function run() {
@@ -359,10 +361,13 @@ export function AISuggestSheet({
       });
       const json = await r.json();
       if (r.status === 429)
-        throw new Error(tr("Hôm nay bạn đã dùng hết 10 lượt gợi ý"));
+        throw new Error(
+          tr("Hôm nay bạn đã dùng hết {n} lượt gợi ý", { n: json.limit ?? 30 }),
+        );
       if (r.status === 400) throw new Error(tr("Mô tả ngắn quá"));
       if (!r.ok) throw new Error(tr("Không gợi ý được"));
       setRes(json as Suggestion);
+      setAskedFor(prompt);
     } catch (e) {
       setErr(e instanceof Error ? e.message : tr("Không gợi ý được"));
     } finally {
@@ -408,10 +413,18 @@ export function AISuggestSheet({
             <div className="px-4 pb-2 text-[13px] uppercase text-2nd">
               {tr("Đề xuất · {n} điểm dừng", { n: res.stops.length })}
             </div>
-            <StopList
-              stops={res.stops}
-              onChange={(stops) => setRes({ ...res, stops })}
-            />
+            <div
+              className={
+                loading
+                  ? "pointer-events-none opacity-40 transition-opacity"
+                  : "transition-opacity"
+              }
+            >
+              <StopList
+                stops={res.stops}
+                onChange={(stops) => setRes({ ...res, stops })}
+              />
+            </div>
             {res.summary && (
               <p className="px-4 pt-2 text-[13px] text-2nd">{res.summary}</p>
             )}
@@ -442,11 +455,12 @@ export function AISuggestSheet({
             </p>
           </div>
         )}
-        {res ? (
+        {res && prompt.trim() === askedFor.trim() ? (
           <div className="flex flex-col items-center gap-3">
             <Button
               variant="primary"
               className="w-full"
+              disabled={loading}
               onClick={() => onUse(res.stops.slice(0, MAX_STOPS))}
             >
               {tr("Dùng lộ trình này")}
@@ -454,9 +468,11 @@ export function AISuggestSheet({
             <button
               type="button"
               onClick={run}
-              className="text-[17px] text-lime"
+              disabled={loading}
+              className="flex items-center gap-2 text-[17px] text-lime disabled:opacity-60"
             >
-              {tr("Gợi ý lại")}
+              {loading && <Spinner />}
+              {loading ? tr("Đang gợi ý…") : tr("Gợi ý lại")}
             </button>
           </div>
         ) : (

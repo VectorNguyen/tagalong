@@ -54,7 +54,9 @@ const SAMPLE: OutStop[] = [
   },
 ];
 
-// Best-effort per-instance limiter (10 requests per IP per day).
+// Best-effort per-instance limiter: AI_DAILY_LIMIT requests per IP per day (default 30),
+// so strangers cannot drain the free AI quota.
+const DAILY_LIMIT = Math.max(1, Number(process.env.AI_DAILY_LIMIT) || 30);
 const hits = new Map<string, { day: string; n: number }>();
 function limited(ip: string): boolean {
   const day = new Date().toISOString().slice(0, 10);
@@ -64,7 +66,7 @@ function limited(ip: string): boolean {
     return false;
   }
   h.n += 1;
-  return h.n > 10;
+  return h.n > DAILY_LIMIT;
 }
 
 type GeoHit = Candidate;
@@ -156,11 +158,7 @@ export async function POST(req: Request) {
     req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
   if (limited(ip))
     return NextResponse.json(
-      {
-        error: en
-          ? "You have used all 10 suggestions for today"
-          : "Hôm nay bạn đã dùng hết 10 lượt gợi ý",
-      },
+      { error: "daily limit", limit: DAILY_LIMIT },
       { status: 429 },
     );
 
@@ -313,24 +311,33 @@ async function openAICompatible(system: string, user: string): Promise<string> {
   for (const model of modelChain()) {
     for (let attempt = 0; attempt < 2; attempt++) {
       if (attempt) await wait(1200);
-      const r = await fetch(`${base}/chat/completions`, {
-        method: "POST",
-        headers: {
-          authorization: `Bearer ${process.env.AI_API_KEY}`,
-          "content-type": "application/json",
-        },
-        signal: AbortSignal.timeout(25_000),
-        body: JSON.stringify({
-          model,
-          max_tokens: 1200,
-          temperature: 0.4,
-          response_format: { type: "json_object" }, // small models otherwise drop quotes now and then
-          messages: [
-            { role: "system", content: system },
-            { role: "user", content: user },
-          ],
-        }),
-      });
+      let r: Response;
+      try {
+        r = await fetch(`${base}/chat/completions`, {
+          method: "POST",
+          headers: {
+            authorization: `Bearer ${process.env.AI_API_KEY}`,
+            "content-type": "application/json",
+          },
+          signal: AbortSignal.timeout(15_000),
+          body: JSON.stringify({
+            model,
+            max_tokens: 1200,
+            temperature: 0.4,
+            response_format: { type: "json_object" }, // small models otherwise drop quotes now and then
+            messages: [
+              { role: "system", content: system },
+              { role: "user", content: user },
+            ],
+          }),
+        });
+      } catch (e) {
+        // A model that does not answer in time is treated as busy: skip straight to the next one.
+        const detail = `${model} → ${e instanceof Error ? e.message : String(e)}`;
+        console.warn(`[suggest-route] ${detail}`);
+        last = new AiError("ai_busy", detail);
+        break;
+      }
       if (r.ok) {
         const j = (await r.json()) as {
           choices?: { message?: { content?: string } }[];

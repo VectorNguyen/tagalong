@@ -136,7 +136,7 @@ export const EN: Record<string, string> = {
   "Thêm vào lộ trình": "Add to route",
   "Tối nay 6 người đi Quận 1, khoảng 200k/người, thích ăn vặt và chụp ảnh, bắt đầu 19:00.":
     "6 of us in District 1 tonight, about 200k VND each, we like street food and photos, starting at 19:00.",
-  "Hôm nay bạn đã dùng hết 10 lượt gợi ý": "You have used all 10 suggestions for today",
+  "Hôm nay bạn đã dùng hết {n} lượt gợi ý": "You have used all {n} suggestions for today",
   "Mô tả ngắn quá": "The description is too short",
   "Không gợi ý được": "Couldn't suggest a route",
   "Gợi ý bằng AI": "Suggest with AI",
