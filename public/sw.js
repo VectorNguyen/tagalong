@@ -1,5 +1,5 @@
 /* Tagalong service worker: offline shell + notifications. */
-const CACHE = "tagalong-v1";
+const CACHE = "tagalong-v2";
 const SHELL = ["/", "/home", "/login", "/maplibre-gl-worker.mjs"];
 
 self.addEventListener("install", (e) => {
@@ -46,21 +46,34 @@ self.addEventListener("fetch", (e) => {
   }
 });
 
-// Web Push (server-side sending is a later step; the handler is ready).
+// Web Push from /api/push: alerts reach the group even when Tagalong is closed.
+// The tag matches in-app notifications, so one alert never shows twice.
 self.addEventListener("push", (e) => {
-  let data = { title: "Tagalong", body: "Có cập nhật từ nhóm" };
+  let data = { title: "Tagalong", body: "", url: "/home", tag: "tagalong-alert" };
   try {
-    data = e.data ? e.data.json() : data;
+    data = { ...data, ...(e.data ? e.data.json() : {}) };
   } catch {}
-  e.waitUntil(self.registration.showNotification(data.title, { body: data.body, icon: "/icons/192", tag: "tagalong" }));
+  e.waitUntil(
+    self.registration.showNotification(data.title, {
+      body: data.body,
+      icon: "/icons/192",
+      badge: "/icons/192",
+      tag: data.tag,
+      renotify: true,
+      vibrate: [400, 150, 400],
+      data: { url: data.url },
+    }),
+  );
 });
 
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || "/home";
   e.waitUntil(
-    self.clients.matchAll({ type: "window" }).then((list) => {
-      const open = list.find((c) => "focus" in c);
-      return open ? open.focus() : self.clients.openWindow("/home");
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      const open = list.find((c) => new URL(c.url).pathname === url) || list.find((c) => "focus" in c);
+      if (open) return open.focus().then((c) => (c && new URL(c.url).pathname !== url && "navigate" in c ? c.navigate(url) : c));
+      return self.clients.openWindow(url);
     }),
   );
 });

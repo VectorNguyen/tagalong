@@ -157,7 +157,7 @@ export function Toast({ L }: { L: LiveSession }) {
   );
 }
 
-export function NotifyHint() {
+export function NotifyHint({ onGranted }: { onGranted?: () => void }) {
   const [state, setState] = useState<string>("hidden");
   useEffect(() => {
     if (typeof Notification === "undefined") return setState(isIOS() && !isStandalone() ? "ios" : "hidden");
@@ -174,7 +174,8 @@ export function NotifyHint() {
         <button
           className="font-semibold text-lime"
           onClick={async () => {
-            await askNotificationPermission();
+            const res = await askNotificationPermission();
+            if (res === "granted") onGranted?.();
             setState("hidden");
           }}
         >

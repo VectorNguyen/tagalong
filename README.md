@@ -58,6 +58,7 @@ The demo group simulates **9 friends** walking a 4-stop route around **Nguyễn 
 - The app keeps track of where the group is and alerts everyone when a member is **too far away** (50 m, 100 m or 200 m, chosen by the group).
 - Alerts only fire after someone has been away for **30 seconds**, so normal GPS jumps on busy streets don't cause false alarms.
 - The person who drifted away also sees **"Bạn đang xa nhóm"** (you are away from the group).
+- **Web Push:** alerts, call-backs and roll calls reach members' phones even when Tagalong is closed (once they allow notifications; on iPhone, after adding the app to the home screen).
 
 ### 4. Reach each other and get back together
 - **Xem vị trí:** jump straight to the separated friend on the map.
@@ -91,6 +92,7 @@ The demo group simulates **9 friends** walking a 4-stop route around **Nguyễn 
 | `src/lib/stops.ts` | 50 m arrival zone per stop; moves to the next stop when ≥ 80% of live members have arrived |
 | `src/lib/offlineQueue.ts` | Stores locations in IndexedDB when offline and sends them in order when back online |
 | `src/hooks/useLiveSession.ts` | Connects everything: GPS, realtime messages, alerts, chat, roll call |
+| `src/app/api/push` + `public/sw.js` | Sends alerts to members' phones with Web Push and shows them even when the app is closed |
 
 Members' phones talk to each other through **Supabase Realtime**. Groups, stops and members live in **Supabase Postgres**. The map uses **MapLibre GL** with dark map tiles.
 
@@ -143,6 +145,7 @@ npm run lint && npm run typecheck && npm run build
 | `NEXT_PUBLIC_ENABLE_GOOGLE` | Google sign-in (set to `1`) |
 | `AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL` or `ANTHROPIC_API_KEY` | AI route suggestions (optional) |
 | `GEOAPIFY_API_KEY` | Better Vietnamese place search and the recap map image (optional) |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Web Push alerts when the app is closed (optional; `npx web-push generate-vapid-keys`) |
 | `NEXT_PUBLIC_MAP_STYLE_URL` | A custom map style (optional) |
 
 <details>
@@ -153,6 +156,7 @@ npm run lint && npm run typecheck && npm run build
 3. In Supabase → Authentication, enable **Anonymous Sign-Ins**, set the Site URL to your Vercel domain and add `https://<your-app>.vercel.app/**` to Redirect URLs.
 4. Add the two Supabase variables in Vercel → Environment Variables and redeploy.
 5. Optional: enable Google sign-in, AI route suggestions and Geoapify.
+6. Optional, for Web Push: run `npx web-push generate-vapid-keys`, add `NEXT_PUBLIC_VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` in Vercel, and make sure `0003_push_subscriptions.sql` has been run.
 
 </details>
 
@@ -161,7 +165,6 @@ npm run lint && npm run typecheck && npm run build
 ## 🧭 Known limits & next steps
 
 - **Locked screen:** mobile browsers pause GPS when the screen locks. Pocket mode keeps the screen awake as a workaround; a native app wrapper (Capacitor) is planned to track in the background.
-- **Alerts when the app is closed:** Web Push notifications are planned so members get alerts even with the tab closed.
 
 ---
 

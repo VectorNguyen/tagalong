@@ -13,11 +13,11 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-/** Every Vietnamese string passed to tr("…") in the app. */
+/** Every Vietnamese string passed to tr("…") or trIn(lang, "…") in the app. */
 function keysInCode(): string[] {
   const keys = new Set<string>();
   for (const f of sourceFiles(join(__dirname, "..", ".."))) {
-    for (const m of readFileSync(f, "utf8").matchAll(/\btr\("((?:[^"\\]|\\.)*)"/g)) keys.add(JSON.parse(`"${m[1]}"`));
+    for (const m of readFileSync(f, "utf8").matchAll(/\btr(?:In\([^,]+,\s*|\()"((?:[^"\\]|\\.)*)"/g)) keys.add(JSON.parse(`"${m[1]}"`));
   }
   return [...keys];
 }
