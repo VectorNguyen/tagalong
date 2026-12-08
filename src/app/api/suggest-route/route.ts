@@ -10,13 +10,48 @@ import type { LatLng } from "@/lib/types";
  *  3. otherwise a sample route so the feature still demos.
  */
 
-type OutStop = { id: string; name: string; lat: number; lng: number; plannedAt: string | null; note: string | null };
+type OutStop = {
+  id: string;
+  name: string;
+  lat: number;
+  lng: number;
+  plannedAt: string | null;
+  note: string | null;
+};
 
 const SAMPLE: OutStop[] = [
-  { id: "ai-1", name: "Bưu điện Thành phố", lat: 10.7799, lng: 106.6999, plannedAt: "19:00", note: "Chụp ảnh kiến trúc · miễn phí" },
-  { id: "ai-2", name: "Đường sách Nguyễn Văn Bình", lat: 10.7807, lng: 106.6993, plannedAt: "19:40", note: "Cà phê sách · ~45k" },
-  { id: "ai-3", name: "Phố đi bộ Nguyễn Huệ", lat: 10.7739, lng: 106.70395, plannedAt: "20:30", note: "Ăn vặt · ~80k" },
-  { id: "ai-4", name: "Chợ Bến Thành", lat: 10.7725, lng: 106.69805, plannedAt: "21:30", note: "Ăn khuya · ~70k" },
+  {
+    id: "ai-1",
+    name: "Bưu điện Thành phố",
+    lat: 10.7799,
+    lng: 106.6999,
+    plannedAt: "19:00",
+    note: "Chụp ảnh kiến trúc · miễn phí",
+  },
+  {
+    id: "ai-2",
+    name: "Đường sách Nguyễn Văn Bình",
+    lat: 10.7807,
+    lng: 106.6993,
+    plannedAt: "19:40",
+    note: "Cà phê sách · ~45k",
+  },
+  {
+    id: "ai-3",
+    name: "Phố đi bộ Nguyễn Huệ",
+    lat: 10.7739,
+    lng: 106.70395,
+    plannedAt: "20:30",
+    note: "Ăn vặt · ~80k",
+  },
+  {
+    id: "ai-4",
+    name: "Chợ Bến Thành",
+    lat: 10.7725,
+    lng: 106.69805,
+    plannedAt: "21:30",
+    note: "Ăn khuya · ~70k",
+  },
 ];
 
 // Best-effort per-instance limiter (10 requests per IP per day).
@@ -40,25 +75,56 @@ async function lookup(query: string, near: LatLng | null): Promise<GeoHit[]> {
   const key = process.env.GEOAPIFY_API_KEY;
   if (key) {
     try {
-      const loc = near ? `&bias=proximity:${near.lng},${near.lat}&filter=circle:${near.lng},${near.lat},20000` : "";
+      const loc = near
+        ? `&bias=proximity:${near.lng},${near.lat}&filter=circle:${near.lng},${near.lat},20000`
+        : "";
       const r = await fetch(
         `https://api.geoapify.com/v1/geocode/search?text=${encodeURIComponent(query)}&limit=3&lang=vi${loc}&apiKey=${key}`,
         { cache: "no-store" },
       );
-      const j = (await r.json()) as { features?: { properties: { lat: number; lon: number; name?: string; rank?: { confidence?: number } } }[] };
+      const j = (await r.json()) as {
+        features?: {
+          properties: {
+            lat: number;
+            lon: number;
+            name?: string;
+            rank?: { confidence?: number };
+          };
+        }[];
+      };
       for (const f of j.features ?? [])
-        hits.push({ lat: f.properties.lat, lng: f.properties.lon, name: f.properties.name ?? "", confidence: f.properties.rank?.confidence ?? 0, source: "geoapify" });
+        hits.push({
+          lat: f.properties.lat,
+          lng: f.properties.lon,
+          name: f.properties.name ?? "",
+          confidence: f.properties.rank?.confidence ?? 0,
+          source: "geoapify",
+        });
     } catch {
       /* fall through to Photon */
     }
   }
   try {
     const loc = near ? `&lat=${near.lat}&lon=${near.lng}` : "";
-    const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=3${loc}`, { cache: "no-store" });
-    const j = (await r.json()) as { features?: { geometry: { coordinates: [number, number] }; properties: { name?: string } }[] };
+    const r = await fetch(
+      `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=3${loc}`,
+      { cache: "no-store" },
+    );
+    const j = (await r.json()) as {
+      features?: {
+        geometry: { coordinates: [number, number] };
+        properties: { name?: string };
+      }[];
+    };
     // Photon has no score; treat it as medium confidence so it only wins near the model's estimate
     for (const f of j.features ?? [])
-      hits.push({ lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0], name: f.properties.name ?? "", confidence: 0.6, source: "photon" });
+      hits.push({
+        lat: f.geometry.coordinates[1],
+        lng: f.geometry.coordinates[0],
+        name: f.properties.name ?? "",
+        confidence: 0.6,
+        source: "photon",
+      });
   } catch {
     /* ignore */
   }
@@ -73,12 +139,30 @@ const SAMPLE_NOTES_EN: Record<string, string> = {
 };
 
 export async function POST(req: Request) {
-  const { prompt, lang } = (await req.json().catch(() => ({}))) as { prompt?: string; lang?: string };
+  const { prompt, lang } = (await req.json().catch(() => ({}))) as {
+    prompt?: string;
+    lang?: string;
+  };
   const en = lang === "en";
-  const sample = en ? SAMPLE.map((s) => ({ ...s, note: SAMPLE_NOTES_EN[s.id] ?? s.note })) : SAMPLE;
-  if (!prompt || prompt.trim().length < 8) return NextResponse.json({ error: en ? "Description too short" : "Mô tả ngắn quá" }, { status: 400 });
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-  if (limited(ip)) return NextResponse.json({ error: en ? "You have used all 10 suggestions for today" : "Hôm nay bạn đã dùng hết 10 lượt gợi ý" }, { status: 429 });
+  const sample = en
+    ? SAMPLE.map((s) => ({ ...s, note: SAMPLE_NOTES_EN[s.id] ?? s.note }))
+    : SAMPLE;
+  if (!prompt || prompt.trim().length < 8)
+    return NextResponse.json(
+      { error: en ? "Description too short" : "Mô tả ngắn quá" },
+      { status: 400 },
+    );
+  const ip =
+    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  if (limited(ip))
+    return NextResponse.json(
+      {
+        error: en
+          ? "You have used all 10 suggestions for today"
+          : "Hôm nay bạn đã dùng hết 10 lượt gợi ý",
+      },
+      { status: 429 },
+    );
 
   const system =
     "Bạn là trợ lý lên lộ trình đi chơi. Trả về DUY NHẤT JSON hợp lệ dạng " +
@@ -88,34 +172,63 @@ export async function POST(req: Request) {
   const user = prompt.slice(0, 400);
 
   let ask: (() => Promise<string>) | null = null;
-  if (process.env.AI_API_KEY && process.env.AI_BASE_URL && process.env.AI_MODEL) {
+  if (
+    process.env.AI_API_KEY &&
+    process.env.AI_BASE_URL &&
+    process.env.AI_MODEL
+  ) {
     ask = () => openAICompatible(system, user);
   } else if (process.env.ANTHROPIC_API_KEY) {
     ask = () => anthropic(system, user);
   }
   if (!ask) {
-    return NextResponse.json({ source: "sample", reason: "no_key", summary: en ? "About 195k VND per person · around 3 hours." : "Ước tính ~195k/người · khoảng 3 giờ.", stops: sample });
+    return NextResponse.json({
+      source: "sample",
+      reason: "no_key",
+      summary: en
+        ? "About 195k VND per person · around 3 hours."
+        : "Ước tính ~195k/người · khoảng 3 giờ.",
+      stops: sample,
+    });
   }
 
   try {
     const text = await ask();
-    const parsed = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)) as {
+    const parsed = JSON.parse(
+      text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1),
+    ) as {
       area?: string;
       summary?: string;
-      stops?: { name: string; place?: string; lat?: number; lng?: number; time?: string; note?: string }[];
+      stops?: {
+        name: string;
+        place?: string;
+        lat?: number;
+        lng?: number;
+        time?: string;
+        note?: string;
+      }[];
     };
     const raw = (parsed.stops ?? []).slice(0, 5);
     const estimates = raw.map((s) => validLatLng(s));
     const known = estimates.filter((e): e is LatLng => !!e);
     // centre of the model's estimates; used to keep lookups in the right city
     const centre = known.length
-      ? { lat: known.reduce((a, p) => a + p.lat, 0) / known.length, lng: known.reduce((a, p) => a + p.lng, 0) / known.length }
+      ? {
+          lat: known.reduce((a, p) => a + p.lat, 0) / known.length,
+          lng: known.reduce((a, p) => a + p.lng, 0) / known.length,
+        }
       : null;
     const found = await Promise.all(
       raw.map(async (s, i) => {
         const est = estimates[i];
         // short names match far better than full addresses; the search radius already pins the city
-        const queries = [...new Set([(s.place || "").split(",")[0].trim(), s.name.trim()].filter(Boolean))];
+        const queries = [
+          ...new Set(
+            [(s.place || "").split(",")[0].trim(), s.name.trim()].filter(
+              Boolean,
+            ),
+          ),
+        ];
         let pos = null;
         for (const q of queries) {
           pos = pickPlace(await lookup(q, est ?? centre), est);
@@ -128,20 +241,44 @@ export async function POST(req: Request) {
     raw.forEach((s, i) => {
       const pos = found[i];
       if (!pos) return; // drop places we cannot locate
-      stops.push({ id: `ai-${i}-${Date.now()}`, name: s.name, lat: pos.lat, lng: pos.lng, plannedAt: s.time ?? null, note: s.note ?? null });
+      stops.push({
+        id: `ai-${i}-${Date.now()}`,
+        name: s.name,
+        lat: pos.lat,
+        lng: pos.lng,
+        plannedAt: s.time ?? null,
+        note: s.note ?? null,
+      });
     });
-    if (stops.length < 2) throw new AiError("no_places", `located ${stops.length}/${raw.length} stops`);
-    return NextResponse.json({ source: "ai", summary: parsed.summary ?? "", stops });
+    if (stops.length < 2)
+      throw new AiError(
+        "no_places",
+        `located ${stops.length}/${raw.length} stops`,
+      );
+    return NextResponse.json({
+      source: "ai",
+      summary: parsed.summary ?? "",
+      stops,
+    });
   } catch (e) {
-    const err = e instanceof AiError ? e : new AiError("ai_error", e instanceof Error ? e.message : String(e));
+    const err =
+      e instanceof AiError
+        ? e
+        : new AiError("ai_error", e instanceof Error ? e.message : String(e));
     // Shows up in Vercel runtime logs; never includes the API key.
     console.error(`[suggest-route] ${err.reason}: ${err.message}`);
-    return NextResponse.json({ source: "sample", reason: err.reason, summary: "", stops: sample });
+    return NextResponse.json({
+      source: "sample",
+      reason: err.reason,
+      summary: "",
+      stops: sample,
+    });
   }
 }
 
 /** Why a suggestion fell back to the sample route; the client shows a matching message. */
-type FallbackReason = "no_key" | "ai_quota" | "ai_error" | "no_places";
+type FallbackReason =
+  "no_key" | "ai_quota" | "ai_busy" | "ai_error" | "no_places";
 class AiError extends Error {
   constructor(
     readonly reason: FallbackReason,
@@ -151,31 +288,79 @@ class AiError extends Error {
   }
 }
 
+/** Models to try in order: AI_MODEL, then AI_FALLBACK_MODELS (comma-separated), with a sensible default for Gemini. */
+function modelChain(): string[] {
+  const extra = (process.env.AI_FALLBACK_MODELS ?? "")
+    .split(",")
+    .map((m) => m.trim())
+    .filter(Boolean);
+  const gemini = process.env.AI_BASE_URL?.includes(
+    "generativelanguage.googleapis.com",
+  );
+  const defaults = !extra.length && gemini ? ["gemini-flash-latest"] : [];
+  return [...new Set([process.env.AI_MODEL!, ...extra, ...defaults])];
+}
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Busy (503) or rate-limited (429) models are common on free tiers and usually clear within seconds,
+ * so each model gets a quick retry before moving on to the next one.
+ */
 async function openAICompatible(system: string, user: string): Promise<string> {
   const base = process.env.AI_BASE_URL!.replace(/\/+$/, "");
-  const r = await fetch(`${base}/chat/completions`, {
-    method: "POST",
-    headers: { authorization: `Bearer ${process.env.AI_API_KEY}`, "content-type": "application/json" },
-    body: JSON.stringify({
-      model: process.env.AI_MODEL,
-      max_tokens: 1200,
-      temperature: 0.4,
-      response_format: { type: "json_object" }, // small models otherwise drop quotes now and then
-      messages: [
-        { role: "system", content: system },
-        { role: "user", content: user },
-      ],
-    }),
-  });
-  if (!r.ok) throw new AiError(r.status === 429 ? "ai_quota" : "ai_error", `${process.env.AI_MODEL} → HTTP ${r.status}: ${(await r.text()).slice(0, 300)}`);
-  const j = (await r.json()) as { choices?: { message?: { content?: string } }[] };
-  return j.choices?.[0]?.message?.content ?? "";
+  let last: AiError | null = null;
+  for (const model of modelChain()) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      if (attempt) await wait(1200);
+      const r = await fetch(`${base}/chat/completions`, {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${process.env.AI_API_KEY}`,
+          "content-type": "application/json",
+        },
+        signal: AbortSignal.timeout(25_000),
+        body: JSON.stringify({
+          model,
+          max_tokens: 1200,
+          temperature: 0.4,
+          response_format: { type: "json_object" }, // small models otherwise drop quotes now and then
+          messages: [
+            { role: "system", content: system },
+            { role: "user", content: user },
+          ],
+        }),
+      });
+      if (r.ok) {
+        const j = (await r.json()) as {
+          choices?: { message?: { content?: string } }[];
+        };
+        return j.choices?.[0]?.message?.content ?? "";
+      }
+      const detail = `${model} → HTTP ${r.status}: ${(await r.text()).slice(0, 300)}`;
+      console.warn(`[suggest-route] ${detail}`);
+      last = new AiError(
+        r.status === 429
+          ? "ai_quota"
+          : r.status === 503
+            ? "ai_busy"
+            : "ai_error",
+        detail,
+      );
+      if (r.status !== 429 && r.status !== 503 && r.status < 500) break; // e.g. unknown model: try the next one
+    }
+  }
+  throw last ?? new AiError("ai_error", "no model answered");
 }
 
 async function anthropic(system: string, user: string): Promise<string> {
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
-    headers: { "x-api-key": process.env.ANTHROPIC_API_KEY!, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    headers: {
+      "x-api-key": process.env.ANTHROPIC_API_KEY!,
+      "anthropic-version": "2023-06-01",
+      "content-type": "application/json",
+    },
     body: JSON.stringify({
       model: process.env.ANTHROPIC_MODEL || "claude-haiku-5-5",
       max_tokens: 1200,
@@ -183,7 +368,15 @@ async function anthropic(system: string, user: string): Promise<string> {
       messages: [{ role: "user", content: user }],
     }),
   });
-  if (!r.ok) throw new AiError(r.status === 429 ? "ai_quota" : "ai_error", `Anthropic → HTTP ${r.status}: ${(await r.text()).slice(0, 300)}`);
+  if (!r.ok)
+    throw new AiError(
+      r.status === 429
+        ? "ai_quota"
+        : r.status === 529 || r.status === 503
+          ? "ai_busy"
+          : "ai_error",
+      `Anthropic → HTTP ${r.status}: ${(await r.text()).slice(0, 300)}`,
+    );
   const j = (await r.json()) as { content: { type: string; text?: string }[] };
   return j.content.find((c) => c.type === "text")?.text ?? "";
 }
