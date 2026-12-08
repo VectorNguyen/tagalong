@@ -94,7 +94,7 @@ export async function POST(req: Request) {
     ask = () => anthropic(system, user);
   }
   if (!ask) {
-    return NextResponse.json({ source: "sample", summary: en ? "About 195k VND per person · around 3 hours." : "Ước tính ~195k/người · khoảng 3 giờ.", stops: sample });
+    return NextResponse.json({ source: "sample", reason: "no_key", summary: en ? "About 195k VND per person · around 3 hours." : "Ước tính ~195k/người · khoảng 3 giờ.", stops: sample });
   }
 
   try {
@@ -130,10 +130,24 @@ export async function POST(req: Request) {
       if (!pos) return; // drop places we cannot locate
       stops.push({ id: `ai-${i}-${Date.now()}`, name: s.name, lat: pos.lat, lng: pos.lng, plannedAt: s.time ?? null, note: s.note ?? null });
     });
-    if (stops.length < 2) throw new Error("Không tìm được vị trí các điểm");
+    if (stops.length < 2) throw new AiError("no_places", `located ${stops.length}/${raw.length} stops`);
     return NextResponse.json({ source: "ai", summary: parsed.summary ?? "", stops });
-  } catch {
-    return NextResponse.json({ source: "sample", summary: en ? "The AI is busy, here is a sample route." : "AI đang bận, đây là lộ trình mẫu.", stops: sample });
+  } catch (e) {
+    const err = e instanceof AiError ? e : new AiError("ai_error", e instanceof Error ? e.message : String(e));
+    // Shows up in Vercel runtime logs; never includes the API key.
+    console.error(`[suggest-route] ${err.reason}: ${err.message}`);
+    return NextResponse.json({ source: "sample", reason: err.reason, summary: "", stops: sample });
+  }
+}
+
+/** Why a suggestion fell back to the sample route; the client shows a matching message. */
+type FallbackReason = "no_key" | "ai_quota" | "ai_error" | "no_places";
+class AiError extends Error {
+  constructor(
+    readonly reason: FallbackReason,
+    message: string,
+  ) {
+    super(message);
   }
 }
 
@@ -153,7 +167,7 @@ async function openAICompatible(system: string, user: string): Promise<string> {
       ],
     }),
   });
-  if (!r.ok) throw new Error(`AI ${r.status}`);
+  if (!r.ok) throw new AiError(r.status === 429 ? "ai_quota" : "ai_error", `${process.env.AI_MODEL} → HTTP ${r.status}: ${(await r.text()).slice(0, 300)}`);
   const j = (await r.json()) as { choices?: { message?: { content?: string } }[] };
   return j.choices?.[0]?.message?.content ?? "";
 }
@@ -169,7 +183,7 @@ async function anthropic(system: string, user: string): Promise<string> {
       messages: [{ role: "user", content: user }],
     }),
   });
-  if (!r.ok) throw new Error(`AI ${r.status}`);
+  if (!r.ok) throw new AiError(r.status === 429 ? "ai_quota" : "ai_error", `Anthropic → HTTP ${r.status}: ${(await r.text()).slice(0, 300)}`);
   const j = (await r.json()) as { content: { type: string; text?: string }[] };
   return j.content.find((c) => c.type === "text")?.text ?? "";
 }

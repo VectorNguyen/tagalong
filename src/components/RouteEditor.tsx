@@ -247,7 +247,7 @@ export function AddStopSheet({
   );
 }
 
-type Suggestion = { stops: Stop[]; summary: string; source: "ai" | "sample" };
+type Suggestion = { stops: Stop[]; summary: string; source: "ai" | "sample"; reason?: "no_key" | "ai_quota" | "ai_error" | "no_places" };
 
 /** FR-AI-01..03: describe the outing in one sentence, get 3–5 stops, edit before saving. */
 export function AISuggestSheet({ onUse, onClose }: { onUse: (s: Stop[]) => void; onClose: () => void }) {
@@ -303,11 +303,17 @@ export function AISuggestSheet({ onUse, onClose }: { onUse: (s: Stop[]) => void;
           <div>
             <div className="px-4 pb-2 text-[13px] uppercase text-2nd">{tr("Đề xuất · {n} điểm dừng", { n: res.stops.length })}</div>
             <StopList stops={res.stops} onChange={(stops) => setRes({ ...res, stops })} />
-            <p className="px-4 pt-2 text-[13px] text-2nd">{res.summary}</p>
+            {res.summary && <p className="px-4 pt-2 text-[13px] text-2nd">{res.summary}</p>}
             <p className="px-4 pt-1 text-[13px] text-3rd">
               {res.source === "ai"
                 ? tr("Gợi ý do AI tạo. Hãy kiểm tra giờ mở cửa và sửa lại trước khi lưu.")
-                : tr("Chưa cấu hình khoá AI trên máy chủ, đây là lộ trình mẫu.")}
+                : res.reason === "ai_quota"
+                  ? tr("AI đã hết lượt dùng miễn phí lúc này, đây là lộ trình mẫu. Thử lại sau ít phút nhé.")
+                  : res.reason === "no_places"
+                    ? tr("AI không tìm được vị trí các địa điểm, đây là lộ trình mẫu. Thử ghi rõ tên quán hoặc khu vực hơn nhé.")
+                    : res.reason === "ai_error"
+                      ? tr("AI đang gặp lỗi, đây là lộ trình mẫu. Thử lại sau nhé.")
+                      : tr("Chưa cấu hình khoá AI trên máy chủ, đây là lộ trình mẫu.")}
             </p>
           </div>
         )}
