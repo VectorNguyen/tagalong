@@ -24,6 +24,12 @@ import { sendInterval, shouldSend } from "@/lib/adaptive";
 import { shouldAdvance } from "@/lib/stops";
 import type { ChatKind, ChatMessage, LatLng, LocationPoint, Member, Profile, SeparationAlert, Session } from "@/lib/types";
 import { tr } from "@/i18n";
+import { enablePush, sendPush } from "@/lib/push";
+
+/** Web Push only makes sense for real groups on the server, not demo or browser-only groups. */
+function pushable(me: Profile | null, s: Session): boolean {
+  return !s.demo && !!me && !me.demo && !isLocalSession(me, s);
+}
 
 const TRACK_WINDOW_MS = 15 * 60_000;
 const HEARTBEAT_MS = 10_000;
@@ -429,7 +435,11 @@ export function useLiveSession(code: string) {
       } else {
         notify(tr("Có người tách nhóm"), tr("{name} đang cách nhóm {d}", { name: m?.name ?? tr("Một bạn"), d: formatDistance(a.distanceM) }));
       }
-      if (iCoordinate) postSystem(tr("{name} đang cách nhóm {d}", { name: m?.name ?? tr("Một bạn"), d: formatDistance(a.distanceM) }), "danger");
+      if (iCoordinate) {
+        postSystem(tr("{name} đang cách nhóm {d}", { name: m?.name ?? tr("Một bạn"), d: formatDistance(a.distanceM) }), "danger");
+        // One device (the coordinator) pushes, so closed phones get the alert exactly once.
+        if (pushable(meRef.current, s)) void sendPush(s, { kind: "separation", userId: a.userId, name: m?.name ?? "", distance: formatDistance(a.distanceM), stop: target?.name });
+      }
     }
 
     // FR-ROUTE-07: auto-advance when 80% arrived (coordinator only)
@@ -493,6 +503,8 @@ export function useLiveSession(code: string) {
     upsertMember(p.id, { rollcallAck: id });
     tRef.current?.send("rollcall", { id });
     postSystem(tr("{name} bắt đầu điểm danh", { name: p.name }));
+    const s = sessionRef.current;
+    if (s && pushable(meRef.current, s)) void sendPush(s, { kind: "rollcall", by: p.name });
     // demo bots answer, except the ones who are away
     if (sessionRef.current?.demo)
       setTimeout(() => {
@@ -510,8 +522,20 @@ export function useLiveSession(code: string) {
 
   const nudge = useCallback((to: string) => {
     tRef.current?.send("nudge", { to });
+    const s = sessionRef.current;
+    if (s && pushable(meRef.current, s)) void sendPush(s, { kind: "nudge", to, from: meRef.current?.name ?? "" });
     setToast(tr("Đã gọi {name} quay về", { name: membersRef.current[to]?.name ?? tr("bạn ấy") }));
   }, []);
+
+  // Web Push: once notifications are allowed, register this device for the group's alerts.
+  const subscribePush = useCallback(async () => {
+    const s = sessionRef.current;
+    if (s && pushable(meRef.current, s)) await enablePush(s.id);
+  }, []);
+  useEffect(() => {
+    if (!session || !me || session.status === "ended") return;
+    if (typeof Notification !== "undefined" && Notification.permission === "granted") void subscribePush();
+  }, [session?.id, session?.status, me, subscribePush]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const setPocket = useCallback(async (on: boolean) => {
     setPocketState(on);
@@ -573,6 +597,7 @@ export function useLiveSession(code: string) {
     endSession,
     advanceStop,
     startRollcall,
+    subscribePush,
     ackRollcall,
     nudge,
     setPocket,

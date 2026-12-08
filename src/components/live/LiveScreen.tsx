@@ -66,7 +66,7 @@ function PanelBody({
           {tr("Bạn đã chặn quyền vị trí. Mở cài đặt trang web trong trình duyệt và cho phép Vị trí, rồi tải lại trang.")}
         </p>
       )}
-      {!L.viewer && <NotifyHint />}
+      {!L.viewer && <NotifyHint onGranted={() => void L.subscribePush()} />}
       <NextStopCard L={L} onOpen={openStop} />
       {!L.viewer && (
         <div className="flex justify-around px-2">

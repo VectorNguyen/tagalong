@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
-import { EN } from "./en";
+import { trIn, type Lang } from "./translate";
 
-export type Lang = "vi" | "en";
+export { trIn, type Lang };
 
 const KEY = "tagalong:lang";
 // Server render and hydration always use Vietnamese; the stored choice is applied right after mount.
@@ -38,18 +38,14 @@ export function setLang(next: Lang) {
   applyLang(next);
 }
 
-/** Fill `{name}` placeholders. */
-function fill(s: string, vars?: Record<string, string | number>) {
-  return vars ? s.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? "")) : s;
-}
-
 /**
  * Translate a Vietnamese UI string (gettext style: the Vietnamese text is the key).
  * Missing English entries fall back to Vietnamese; a unit test keeps the dictionary complete.
  */
 export function tr(vi: string, vars?: Record<string, string | number>): string {
-  return fill(lang === "en" ? (EN[vi] ?? vi) : vi, vars);
+  return trIn(lang, vi, vars);
 }
+
 
 function subscribe(cb: () => void) {
   listeners.add(cb);
