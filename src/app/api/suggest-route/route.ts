@@ -86,7 +86,7 @@ async function lookup(query: string, near: LatLng | null): Promise<GeoHit[]> {
         : "";
       const r = await fetch(
         `https://api.geoapify.com/v1/geocode/search?text=${encodeURIComponent(query)}&limit=3&lang=vi${loc}&apiKey=${key}`,
-        { cache: "no-store" },
+        { cache: "no-store", signal: AbortSignal.timeout(5_000) },
       );
       const j = (await r.json()) as {
         features?: {
@@ -114,7 +114,7 @@ async function lookup(query: string, near: LatLng | null): Promise<GeoHit[]> {
     const loc = near ? `&lat=${near.lat}&lon=${near.lng}` : "";
     const r = await fetch(
       `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=3${loc}`,
-      { cache: "no-store" },
+      { cache: "no-store", signal: AbortSignal.timeout(5_000) },
     );
     const j = (await r.json()) as {
       features?: {
@@ -241,6 +241,7 @@ export async function POST(req: Request) {
           lng: known.reduce((a, p) => a + p.lng, 0) / known.length,
         }
       : null;
+    const placesStarted = Date.now();
     const found = await Promise.all(
       raw.map(async (s, i) => {
         const est = estimates[i];
@@ -259,6 +260,9 @@ export async function POST(req: Request) {
         }
         return pos;
       }),
+    );
+    console.info(
+      `[suggest-route] places located in ${Date.now() - placesStarted} ms`,
     );
     const stops: OutStop[] = [];
     raw.forEach((s, i) => {
@@ -371,6 +375,9 @@ async function openAICompatible(system: string, user: string): Promise<string> {
         break;
       }
       if (r.ok) {
+        console.info(
+          `[suggest-route] ${model} answered in ${Date.now() - started} ms`,
+        );
         const j = (await r.json()) as {
           choices?: { message?: { content?: string } }[];
         };
