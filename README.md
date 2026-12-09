@@ -11,7 +11,7 @@
 [![Supabase](https://img.shields.io/badge/Supabase-Realtime-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)](https://supabase.com)
 [![MapLibre GL](https://img.shields.io/badge/MapLibre_GL-Map-396CB2?style=for-the-badge&logo=maplibre&logoColor=white)](https://maplibre.org)
 
-[**Try the demo**](https://tagalong-one.vercel.app) · [Features](#-what-it-does) · [How it works](#-how-it-works) · [Run it locally](#-getting-started)
+[**Try the demo**](https://tagalong-one.vercel.app) · [Features](#-what-it-does) · [How it works](#-how-it-works) · [Testing](#-testing) · [Run it locally](#-getting-started)
 
 [SRS](docs/SRS.md) · [Figma design](https://www.figma.com/design/7Ap7I93q1pt6Vz74TBngbL)
 
@@ -48,7 +48,7 @@ The demo group simulates **9 friends** walking a 4-stop route around **Nguyễn 
 ### 1. Join the group in seconds
 - The organiser creates an outing and shares a **6-digit code, QR code or invite link**.
 - Friends join with just a display name (or Google sign-in). No app to install. It runs in the browser and can be added to the home screen.
-- **Your own profile:** tap your avatar any time to change your display name or pick a photo from your phone; the whole group sees it right away.
+- **Your own profile:** tap your avatar any time to change your display name or pick a photo from your phone (camera or gallery). The photo is cropped and shrunk on the phone before upload, and the whole group sees the change right away.
 - Available in **Vietnamese and English**: it follows the phone's language, and the VI / EN switch changes it any time.
 
 ### 2. See everyone on one live map
@@ -69,15 +69,21 @@ The demo group simulates **9 friends** walking a 4-stop route around **Nguyễn 
 - **Điểm danh (roll call):** the organiser checks that everyone is still with the group; each member taps **"Có mặt"**.
 
 ### 5. A shared route with meeting points
-- Plan the outing as a list of stops, with times and notes. Search places directly or let **AI suggest a route** from one sentence, typed or spoken, with one-tap budget and number-of-stops options.
+- Plan the outing as a list of stops, with times and notes, by searching places directly.
 - The **current stop is the meeting point** if anyone gets lost.
 - When most of the group has arrived at a stop, the route **moves on to the next stop automatically**.
 
-### 6. Keep working on a real night out
+### 6. Let AI plan the route
+- Describe the outing in one sentence, e.g. *"ăn vặt và chụp ảnh ở Quận 4 tối nay"*, or **tap the mic and say it** (Vietnamese or English).
+- One-tap options for **budget** (Rẻ / Vừa phải / Thoải mái) and **number of stops** (2–6).
+- The AI proposes real places with times and estimated costs; every stop is then **located on the map** (Geoapify + OpenStreetMap) so pins land on the actual place. You can reorder, edit or remove stops before using the route.
+- If the AI service is busy, the app retries and switches to a backup model automatically, and says plainly when it had to fall back to a sample route.
+
+### 7. Keep working on a real night out
 - **Pocket mode:** a black screen that keeps the app awake so your location keeps updating while the phone is in your pocket. Double-tap to come back.
 - **Weak signal:** locations are saved on the phone and sent once the connection returns, so the group's path has no gaps.
 
-### 7. Recap after the outing
+### 8. Recap after the outing
 - Replay everyone's path, see outing stats, and download a **summary image** or **GPX file** to share.
 - Raw locations and chat messages are deleted **24 hours after the outing ends**.
 
@@ -94,6 +100,10 @@ The demo group simulates **9 friends** walking a 4-stop route around **Nguyễn 
 | `src/lib/offlineQueue.ts` | Stores locations in IndexedDB when offline and sends them in order when back online |
 | `src/hooks/useLiveSession.ts` | Connects everything: GPS, realtime messages, alerts, chat, roll call |
 | `src/app/api/push` + `public/sw.js` | Sends alerts to members' phones with Web Push and shows them even when the app is closed |
+| `src/app/api/suggest-route` | AI route planning: builds the prompt from the description, budget and stop count; tries the main model, retries busy ones, then falls back to other models; locates each stop |
+| `src/lib/placeMatch.ts` | Picks the right map result for each AI stop: the closest confident match to the model's own estimate, so a famous name never jumps to another city |
+| `src/i18n` | Vietnamese / English: `tr("…")` with the Vietnamese text as the key; a unit test fails if any string has no English version |
+| `src/lib/avatar.ts` | Center-crops and resizes profile photos on the phone (WebP, ~256 px) before upload |
 
 Members' phones talk to each other through **Supabase Realtime**. Groups, stops and members live in **Supabase Postgres**. The map uses **MapLibre GL** with dark map tiles.
 
@@ -102,8 +112,10 @@ flowchart LR
   A["Phone A (browser)"] <-->|"live location, alerts, chat, nudges"| RT["Supabase Realtime"]
   B["Phone B (browser)"] <--> RT
   C["Phone C (browser)"] <--> RT
-  A --> DB[("Supabase Postgres<br/>groups · stops · members")]
-  A --> API["Next.js API on Vercel<br/>AI route ideas · recap map image"]
+  A --> DB[("Supabase Postgres + Storage<br/>groups · stops · members · avatars")]
+  A --> API["Next.js API on Vercel<br/>AI route ideas · Web Push · recap map image"]
+  API --> AI["AI model<br/>(Gemini, OpenAI-compatible or Claude)"]
+  API -.->|"Web Push"| B
 ```
 
 ---
@@ -115,9 +127,20 @@ flowchart LR
 | App | Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS 4, Zustand |
 | Map & places | MapLibre GL, CARTO dark tiles, Geoapify, Photon / OpenStreetMap |
 | Realtime & data | Supabase (Realtime, Postgres, anonymous & Google sign-in) |
-| Browser features | Geolocation, Screen Wake Lock, Vibration, Notifications, Battery, IndexedDB, Service Worker (PWA) |
-| AI route ideas | Any OpenAI-compatible API or Anthropic Claude (optional) |
+| Browser features | Geolocation, Screen Wake Lock, Vibration, Notifications, Web Push, Speech Recognition, Battery, IndexedDB, Service Worker (PWA) |
+| AI route ideas | Google Gemini (via its OpenAI-compatible API), any other OpenAI-compatible API, or Anthropic Claude (optional) |
+| Languages | Vietnamese and English, with a small built-in translation layer |
 | Quality | Vitest unit tests, Playwright end-to-end tests, ESLint, TypeScript checks, GitHub Actions CI, Vercel |
+
+---
+
+## ✅ Testing
+
+| Kind | What it covers |
+|---|---|
+| **Unit tests** (Vitest, 27) | Distances, separation alerts, presence, adaptive GPS rate, stop arrival, matching AI stops to real places, recap export and map fit, push message wording and input checks, and that every UI string has an English translation |
+| **End-to-end tests** (Playwright, 7) | Run in a real browser against the demo group: everyone shows on the map; the group is alerted when a friend drifts away (with *Xem vị trí*, *Gọi về*, *Chỉ đường*); quick replies reach the chat; roll call; switching to English; changing name and photo; AI route options |
+| **CI** (GitHub Actions) | Every pull request runs lint, type checks, unit tests, a production build, and the end-to-end tests in the official Playwright container |
 
 ---
 
@@ -144,21 +167,24 @@ npm run lint && npm run typecheck && npm run build
 |---|---|
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Real groups across different phones |
 | `NEXT_PUBLIC_ENABLE_GOOGLE` | Google sign-in (set to `1`) |
-| `AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL` or `ANTHROPIC_API_KEY` | AI route suggestions (optional) |
+| `AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL` | AI route suggestions through any OpenAI-compatible API (optional). For Gemini: `AI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai`, `AI_MODEL=gemini-3.5-flash-lite` |
+| `AI_FALLBACK_MODELS` | Models to try when the main one is busy, comma-separated (optional; Gemini defaults to `gemini-3.5-flash-lite`, then `gemini-flash-latest`) |
+| `AI_DAILY_LIMIT` | Cap AI suggestions per visitor IP per day (optional; no limit when unset) |
+| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | Use Claude for AI suggestions instead (optional) |
 | `GEOAPIFY_API_KEY` | Better Vietnamese place search and the recap map image (optional) |
-| `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Web Push alerts when the app is closed (optional; `npx web-push generate-vapid-keys`) |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Web Push alerts when the app is closed (optional; `npx web-push generate-vapid-keys`). On Vercel, the public key must be a **Config** variable (names starting with `NEXT_PUBLIC_` cannot be Secret) and the private key a **Secret** |
+| `VAPID_SUBJECT` | Contact sent to push services (optional; defaults to this repo's URL) |
 | `NEXT_PUBLIC_MAP_STYLE_URL` | A custom map style (optional) |
 
 <details>
 <summary><b>Deploy with Vercel + Supabase</b></summary>
 
 1. Import `VectorNguyen/tagalong` on [Vercel](https://vercel.com/new). Demo mode works right away.
-2. Create a [Supabase](https://supabase.com) project and run the files in `supabase/migrations/` in order in the SQL Editor.
+2. Create a [Supabase](https://supabase.com) project and run every file in `supabase/migrations/` in order (`0001` → `0004`) in the SQL Editor: tables and access rules, Web Push subscriptions, and the `avatars` photo bucket.
 3. In Supabase → Authentication, enable **Anonymous Sign-Ins**, set the Site URL to your Vercel domain and add `https://<your-app>.vercel.app/**` to Redirect URLs.
 4. Add the two Supabase variables in Vercel → Environment Variables and redeploy.
-5. Optional: enable Google sign-in, AI route suggestions and Geoapify.
-6. Optional, for Web Push: run `npx web-push generate-vapid-keys`, add `NEXT_PUBLIC_VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` in Vercel, and make sure `0003_push_subscriptions.sql` has been run.
-7. For profile photos, run `0004_avatars.sql` (creates the public `avatars` storage bucket; people can only write to their own folder).
+5. Optional: enable Google sign-in, AI route suggestions and Geoapify. Add the AI variables to **Preview** as well if you want AI suggestions on pull-request previews; otherwise previews show a sample route.
+6. Optional, for Web Push: run `npx web-push generate-vapid-keys`, add the two VAPID variables in Vercel and redeploy.
 
 </details>
 
@@ -167,6 +193,10 @@ npm run lint && npm run typecheck && npm run build
 ## 🧭 Known limits & next steps
 
 - **Locked screen:** mobile browsers pause GPS when the screen locks. Pocket mode keeps the screen awake as a workaround; a native app wrapper (Capacitor) is planned to track in the background.
+- **Push on iPhone** only works after adding Tagalong to the home screen and opening it from there (an iOS rule for web apps).
+- **Voice input** uses the browser's speech recognition: Chrome, Edge and Safari support it; Firefox does not, so the mic button is hidden there.
+- **Free AI tiers get busy:** at peak times the AI may take 10–20 s or fall back to a sample route; the app says so and you can tap *Gợi ý lại*.
+- **Next:** custom map avatars (characters or stickers instead of dots) and a round of UI polish.
 
 ---
 
