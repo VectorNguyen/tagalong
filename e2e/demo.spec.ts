@@ -102,3 +102,39 @@ test("people can change their name and photo any time", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Chào Nguyễn");
   await expect(page.getByRole("button", { name: "Hồ sơ của bạn" }).locator("img")).toBeVisible();
 });
+
+test("AI route options are sent with the description, and changing them offers a new suggestion", async ({ page }) => {
+  const bodies: Record<string, unknown>[] = [];
+  await page.route("**/api/suggest-route", async (route) => {
+    bodies.push(route.request().postDataJSON());
+    await route.fulfill({
+      json: {
+        source: "ai",
+        summary: "",
+        stops: [
+          { id: "a", name: "Chợ Tân Mỹ", lat: 10.74, lng: 106.71, plannedAt: "18:00", note: null },
+          { id: "b", name: "Phố ẩm thực Sky Garden", lat: 10.73, lng: 106.7, plannedAt: "19:00", note: null },
+        ],
+      },
+    });
+  });
+  await page.goto("/login?next=/create");
+  await page.getByText("Vào thử").click();
+  await page.getByPlaceholder(/Tên hiển thị/).fill("Tester");
+  await page.keyboard.press("Enter");
+  await shown(page.getByText("Gợi ý bằng AI")).click();
+
+  await page.locator("textarea").fill("ăn uống quận 7 tối nay");
+  await page.getByRole("button", { name: "Rẻ" }).click();
+  await page.getByRole("button", { name: "4", exact: true }).click();
+  await page.getByRole("button", { name: "Gợi ý lộ trình" }).click();
+  await expect(page.getByText("Chợ Tân Mỹ")).toBeVisible();
+  expect(bodies[0]).toMatchObject({ prompt: "ăn uống quận 7 tối nay", budget: "cheap", stops: 4 });
+
+  // Same request: only "suggest again"; a different option brings the main button back.
+  await expect(page.getByRole("button", { name: "Gợi ý lại" })).toBeVisible();
+  await page.getByRole("button", { name: "Thoải mái" }).click();
+  await page.getByRole("button", { name: "Gợi ý lộ trình" }).click();
+  await expect.poll(() => bodies.length).toBe(2);
+  expect(bodies[1]).toMatchObject({ budget: "splurge", stops: 4 });
+});

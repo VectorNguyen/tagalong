@@ -69,7 +69,7 @@ The demo group simulates **9 friends** walking a 4-stop route around **Nguyễn 
 - **Điểm danh (roll call):** the organiser checks that everyone is still with the group; each member taps **"Có mặt"**.
 
 ### 5. A shared route with meeting points
-- Plan the outing as a list of stops, with times and notes. Search places directly or let **AI suggest a route** from one sentence.
+- Plan the outing as a list of stops, with times and notes. Search places directly or let **AI suggest a route** from one sentence, typed or spoken, with one-tap budget and number-of-stops options.
 - The **current stop is the meeting point** if anyone gets lost.
 - When most of the group has arrived at a stop, the route **moves on to the next stop automatically**.
 
