@@ -11,7 +11,7 @@
 [![Supabase](https://img.shields.io/badge/Supabase-Realtime-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)](https://supabase.com)
 [![MapLibre GL](https://img.shields.io/badge/MapLibre_GL-Map-396CB2?style=for-the-badge&logo=maplibre&logoColor=white)](https://maplibre.org)
 
-[**Try the demo**](https://tagalong-one.vercel.app) · [Features](#-what-it-does) · [How it works](#-how-it-works) · [Testing](#-testing) · [Run it locally](#-getting-started)
+[**Try the demo**](https://tagalong-one.vercel.app) · [Features](#-what-it-does) · [How it was built](#-how-it-was-built) · [How it works](#-how-it-works) · [Testing](#-testing) · [Run it locally](#-getting-started)
 
 [SRS](docs/SRS.md) · [Figma design](https://www.figma.com/design/7Ap7I93q1pt6Vz74TBngbL)
 
@@ -89,6 +89,23 @@ The demo group simulates **9 friends** walking a 4-stop route around **Nguyễn 
 
 ---
 
+## 🛠️ How it was built
+
+Built spec-first with AI: I made the product decisions and reviewed every change; AI wrote the code one scoped task at a time, with tests as evidence.
+
+| Step | What happened | Output |
+|---|---|---|
+| **1. Discover** | Looked at what Find My, Google Maps, Zalo and Bump already do, and narrowed Tagalong to one outing: join fast with a QR code, share for a few hours only, never lose the group. | Scope and non-goals in the SRS |
+| **2. Spec** | Wrote the software requirements: roles, the session lifecycle, separation alerts, routes with stops, offline backfill, 24-hour deletion, and the known limits of the web. Decided v1 is a web app, not a native app. | [`docs/SRS.md`](docs/SRS.md) |
+| **3. Design** | Designed a clean, iOS-style interface in Figma before coding. | [Figma](https://www.figma.com/design/7Ap7I93q1pt6Vz74TBngbL) |
+| **4. Plan** | Split the work into issues on a GitHub Project board. | [Project board](https://github.com/users/VectorNguyen/projects/6) |
+| **5. Build** | One issue per branch and pull request; every PR runs lint, type checks, unit tests, a build and the end-to-end tests. | Pull requests |
+| **6. Use and improve** | Used it on real outings, then added what was missing: English, Web Push, profile photos, voice input and budget options for AI routes. | Later pull requests |
+
+> I later turned this way of working into a reusable template for building apps with AI: [spec-first-template](https://github.com/VectorNguyen/spec-first-template).
+
+---
+
 ## 🧠 How it works
 
 | Piece | What it does |
@@ -120,7 +137,7 @@ flowchart LR
 
 ---
 
-## 🛠️ Tech stack
+## 🧰 Tech stack
 
 | Area | Tools |
 |---|---|
@@ -141,8 +158,6 @@ flowchart LR
 | **Unit tests** (Vitest, 27) | Distances, separation alerts, presence, adaptive GPS rate, stop arrival, matching AI stops to real places, recap export and map fit, push message wording and input checks, and that every UI string has an English translation |
 | **End-to-end tests** (Playwright, 7) | Run in a real browser against the demo group: everyone shows on the map; the group is alerted when a friend drifts away (with *Xem vị trí*, *Gọi về*, *Chỉ đường*); quick replies reach the chat; roll call; switching to English; changing name and photo; AI route options |
 | **CI** (GitHub Actions) | Every pull request runs lint, type checks, unit tests, a production build, and the end-to-end tests in the official Playwright container |
-
-> Built spec-first with AI: decisions and acceptance criteria first, then code, then tests as evidence. The process is packaged as a reusable template: [spec-first-template](https://github.com/VectorNguyen/spec-first-template).
 
 ---
 
