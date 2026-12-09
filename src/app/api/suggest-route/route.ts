@@ -54,11 +54,15 @@ const SAMPLE: OutStop[] = [
   },
 ];
 
-// Best-effort per-instance limiter: AI_DAILY_LIMIT requests per IP per day (default 30),
-// so strangers cannot drain the free AI quota.
-const DAILY_LIMIT = Math.max(1, Number(process.env.AI_DAILY_LIMIT) || 30);
+// Optional per-instance limiter: set AI_DAILY_LIMIT to cap requests per IP per day.
+// Unset (the default) means no app-side limit; the AI provider's own quota still applies.
+const DAILY_LIMIT =
+  Number(process.env.AI_DAILY_LIMIT) > 0
+    ? Number(process.env.AI_DAILY_LIMIT)
+    : null;
 const hits = new Map<string, { day: string; n: number }>();
 function limited(ip: string): boolean {
+  if (DAILY_LIMIT === null) return false;
   const day = new Date().toISOString().slice(0, 10);
   const h = hits.get(ip);
   if (!h || h.day !== day) {
@@ -141,10 +145,29 @@ const SAMPLE_NOTES_EN: Record<string, string> = {
 };
 
 export async function POST(req: Request) {
-  const { prompt, lang } = (await req.json().catch(() => ({}))) as {
+  const {
+    prompt,
+    lang,
+    budget,
+    stops: wantStops,
+  } = (await req.json().catch(() => ({}))) as {
     prompt?: string;
     lang?: string;
+    budget?: string;
+    stops?: number;
   };
+  const stopCount =
+    Number.isInteger(wantStops) && wantStops! >= 2 && wantStops! <= 8
+      ? wantStops!
+      : null;
+  const budgetRule =
+    budget === "cheap"
+      ? "Ngân sách tiết kiệm: ưu tiên chỗ miễn phí, quán vỉa hè, đồ ăn đường phố giá rẻ."
+      : budget === "mid"
+        ? "Ngân sách vừa phải: quán bình dân đến tầm trung."
+        : budget === "splurge"
+          ? "Ngân sách thoải mái: được chọn nhà hàng, quán cà phê, rooftop đẹp và đắt hơn."
+          : "";
   const en = lang === "en";
   const sample = en
     ? SAMPLE.map((s) => ({ ...s, note: SAMPLE_NOTES_EN[s.id] ?? s.note }))
@@ -166,8 +189,10 @@ export async function POST(req: Request) {
     "Bạn là trợ lý lên lộ trình đi chơi. Trả về DUY NHẤT JSON hợp lệ dạng " +
     '{"area":"thành phố/quận","summary":"1 câu ước tính chi phí và thời gian","stops":[{"name":"tên hiển thị","place":"tên địa danh/quán có thật để tra bản đồ","lat":0,"lng":0,"time":"HH:mm","note":"hoạt động · chi phí ước tính"}]}. ' +
     "lat/lng là toạ độ thật của địa điểm, chính xác nhất có thể. Chỉ chọn địa điểm có thật, nổi tiếng hoặc dễ tìm. " +
-    "3 đến 5 điểm dừng, thứ tự hợp lý để đi bộ hoặc đi xe ngắn, giờ tăng dần. Viết bằng ngôn ngữ của người dùng. Không thêm chữ nào ngoài JSON.";
-  const user = prompt.slice(0, 400);
+    `${stopCount ? `Đúng ${stopCount} điểm dừng` : "3 đến 5 điểm dừng"}, thứ tự hợp lý để đi bộ hoặc đi xe ngắn, giờ tăng dần. ` +
+    (budgetRule ? budgetRule + " " : "") +
+    "Viết bằng ngôn ngữ của người dùng. Không thêm chữ nào ngoài JSON.";
+  const user = prompt.slice(0, 600);
 
   let ask: (() => Promise<string>) | null = null;
   if (
@@ -206,7 +231,7 @@ export async function POST(req: Request) {
         note?: string;
       }[];
     };
-    const raw = (parsed.stops ?? []).slice(0, 5);
+    const raw = (parsed.stops ?? []).slice(0, stopCount ?? 5);
     const estimates = raw.map((s) => validLatLng(s));
     const known = estimates.filter((e): e is LatLng => !!e);
     // centre of the model's estimates; used to keep lookups in the right city

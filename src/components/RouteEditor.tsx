@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Button, Icon, Spinner, cx } from "./ui";
+import { VoiceButton } from "./VoiceButton";
 import { DEFAULT_CENTER, MAX_STOPS } from "@/lib/config";
 import { uid } from "@/lib/ids";
 import { moveStop } from "@/lib/stops";
@@ -346,8 +347,11 @@ export function AISuggestSheet({
   );
   const [loading, setLoading] = useState(false);
   const [res, setRes] = useState<Suggestion | null>(null);
-  /** the description the current result was made from; editing it offers a fresh suggestion */
+  const [budget, setBudget] = useState<Budget | null>(null);
+  const [stopCount, setStopCount] = useState<number | null>(null);
+  /** the request the current result was made from; changing anything offers a fresh suggestion */
   const [askedFor, setAskedFor] = useState("");
+  const requestKey = JSON.stringify([prompt.trim(), budget, stopCount]);
   const [err, setErr] = useState<string | null>(null);
 
   async function run() {
@@ -357,7 +361,12 @@ export function AISuggestSheet({
       const r = await fetch("/api/suggest-route", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ prompt, lang: getLang() }),
+        body: JSON.stringify({
+          prompt,
+          lang: getLang(),
+          budget,
+          stops: stopCount,
+        }),
       });
       const json = await r.json();
       if (r.status === 429)
@@ -367,7 +376,7 @@ export function AISuggestSheet({
       if (r.status === 400) throw new Error(tr("Mô tả ngắn quá"));
       if (!r.ok) throw new Error(tr("Không gợi ý được"));
       setRes(json as Suggestion);
-      setAskedFor(prompt);
+      setAskedFor(requestKey);
     } catch (e) {
       setErr(e instanceof Error ? e.message : tr("Không gợi ý được"));
     } finally {
@@ -400,12 +409,41 @@ export function AISuggestSheet({
           <div className="px-4 pb-2 text-[13px] uppercase text-2nd">
             {tr("Mô tả buổi đi chơi")}
           </div>
-          <textarea
-            value={prompt}
-            onChange={(e) => setPrompt(e.target.value.slice(0, 400))}
-            rows={3}
-            className="w-full resize-none rounded-xl bg-surface-container p-4 text-[17px] outline-none focus:ring-2 focus:ring-lime/40"
-          />
+          <div className="relative">
+            <textarea
+              value={prompt}
+              onChange={(e) => setPrompt(e.target.value.slice(0, 400))}
+              rows={3}
+              className="w-full resize-none rounded-xl bg-surface-container p-4 pb-14 text-[17px] outline-none focus:ring-2 focus:ring-lime/40"
+            />
+            <div className="absolute bottom-3 right-3">
+              <VoiceButton
+                value={prompt}
+                onChange={setPrompt}
+                onError={setErr}
+              />
+            </div>
+          </div>
+          <div className="mt-3 flex flex-col gap-2 px-1">
+            <ChipRow
+              label={tr("Chi tiêu")}
+              options={BUDGETS.map((b) => ({
+                value: b,
+                label: tr(BUDGET_LABEL[b]),
+              }))}
+              value={budget}
+              onChange={setBudget}
+            />
+            <ChipRow
+              label={tr("Số điểm dừng")}
+              options={[2, 3, 4, 5, 6].map((n) => ({
+                value: n,
+                label: String(n),
+              }))}
+              value={stopCount}
+              onChange={setStopCount}
+            />
+          </div>
         </div>
         {err && <p className="text-[15px] text-danger">{err}</p>}
         {res && (
@@ -455,7 +493,7 @@ export function AISuggestSheet({
             </p>
           </div>
         )}
-        {res && prompt.trim() === askedFor.trim() ? (
+        {res && requestKey === askedFor ? (
           <div className="flex flex-col items-center gap-3">
             <Button
               variant="primary"
@@ -485,6 +523,50 @@ export function AISuggestSheet({
           </Button>
         )}
       </div>
+    </div>
+  );
+}
+
+type Budget = "cheap" | "mid" | "splurge";
+const BUDGETS: Budget[] = ["cheap", "mid", "splurge"];
+const BUDGET_LABEL: Record<Budget, string> = {
+  cheap: "Rẻ",
+  mid: "Vừa phải",
+  splurge: "Thoải mái",
+};
+
+/** One-tap options under the description; tap the selected one again to clear it (AI decides). */
+function ChipRow<T extends string | number>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: { value: T; label: string }[];
+  value: T | null;
+  onChange: (v: T | null) => void;
+}) {
+  return (
+    <div className="flex items-center gap-2 overflow-x-auto">
+      <span className="w-24 shrink-0 text-[13px] text-2nd">{label}</span>
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <button
+            key={String(o.value)}
+            type="button"
+            aria-pressed={on}
+            onClick={() => onChange(on ? null : o.value)}
+            className={cx(
+              "h-8 shrink-0 rounded-full px-3.5 text-[14px] font-medium transition-colors",
+              on ? "bg-lime text-on-lime" : "bg-surface-container",
+            )}
+          >
+            {o.label}
+          </button>
+        );
+      })}
     </div>
   );
 }
