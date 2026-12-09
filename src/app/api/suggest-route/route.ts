@@ -75,65 +75,70 @@ function limited(ip: string): boolean {
 
 type GeoHit = Candidate;
 
-/** Geoapify (good with Vietnamese names, returns a confidence score) then Photon as backup. */
+/** Geoapify (good with Vietnamese names, returns a confidence score) and Photon, asked in parallel. */
 async function lookup(query: string, near: LatLng | null): Promise<GeoHit[]> {
   const hits: GeoHit[] = [];
   const key = process.env.GEOAPIFY_API_KEY;
-  if (key) {
+  const geoapify = async () => {
+    if (key) {
+      try {
+        const loc = near
+          ? `&bias=proximity:${near.lng},${near.lat}&filter=circle:${near.lng},${near.lat},20000`
+          : "";
+        const r = await fetch(
+          `https://api.geoapify.com/v1/geocode/search?text=${encodeURIComponent(query)}&limit=3&lang=vi${loc}&apiKey=${key}`,
+          { cache: "no-store", signal: AbortSignal.timeout(5_000) },
+        );
+        const j = (await r.json()) as {
+          features?: {
+            properties: {
+              lat: number;
+              lon: number;
+              name?: string;
+              rank?: { confidence?: number };
+            };
+          }[];
+        };
+        for (const f of j.features ?? [])
+          hits.push({
+            lat: f.properties.lat,
+            lng: f.properties.lon,
+            name: f.properties.name ?? "",
+            confidence: f.properties.rank?.confidence ?? 0,
+            source: "geoapify",
+          });
+      } catch {
+        /* fall through to Photon */
+      }
+    }
+  };
+  const photon = async () => {
     try {
-      const loc = near
-        ? `&bias=proximity:${near.lng},${near.lat}&filter=circle:${near.lng},${near.lat},20000`
-        : "";
+      const loc = near ? `&lat=${near.lat}&lon=${near.lng}` : "";
       const r = await fetch(
-        `https://api.geoapify.com/v1/geocode/search?text=${encodeURIComponent(query)}&limit=3&lang=vi${loc}&apiKey=${key}`,
+        `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=3${loc}`,
         { cache: "no-store", signal: AbortSignal.timeout(5_000) },
       );
       const j = (await r.json()) as {
         features?: {
-          properties: {
-            lat: number;
-            lon: number;
-            name?: string;
-            rank?: { confidence?: number };
-          };
+          geometry: { coordinates: [number, number] };
+          properties: { name?: string };
         }[];
       };
+      // Photon has no score; treat it as medium confidence so it only wins near the model's estimate
       for (const f of j.features ?? [])
         hits.push({
-          lat: f.properties.lat,
-          lng: f.properties.lon,
+          lat: f.geometry.coordinates[1],
+          lng: f.geometry.coordinates[0],
           name: f.properties.name ?? "",
-          confidence: f.properties.rank?.confidence ?? 0,
-          source: "geoapify",
+          confidence: 0.6,
+          source: "photon",
         });
     } catch {
-      /* fall through to Photon */
+      /* ignore */
     }
-  }
-  try {
-    const loc = near ? `&lat=${near.lat}&lon=${near.lng}` : "";
-    const r = await fetch(
-      `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=3${loc}`,
-      { cache: "no-store", signal: AbortSignal.timeout(5_000) },
-    );
-    const j = (await r.json()) as {
-      features?: {
-        geometry: { coordinates: [number, number] };
-        properties: { name?: string };
-      }[];
-    };
-    // Photon has no score; treat it as medium confidence so it only wins near the model's estimate
-    for (const f of j.features ?? [])
-      hits.push({
-        lat: f.geometry.coordinates[1],
-        lng: f.geometry.coordinates[0],
-        name: f.properties.name ?? "",
-        confidence: 0.6,
-        source: "photon",
-      });
-  } catch {
-    /* ignore */
-  }
+  };
+  await Promise.all([geoapify(), photon()]);
   return hits;
 }
 
