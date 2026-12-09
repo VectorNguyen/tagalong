@@ -320,7 +320,10 @@ function modelChain(): string[] {
   const gemini = process.env.AI_BASE_URL?.includes(
     "generativelanguage.googleapis.com",
   );
-  const defaults = !extra.length && gemini ? ["gemini-flash-latest"] : [];
+  const defaults =
+    !extra.length && gemini
+      ? ["gemini-flash-latest", "gemini-2.5-flash-lite", "gemini-2.5-flash"]
+      : [];
   return [...new Set([process.env.AI_MODEL!, ...extra, ...defaults])];
 }
 
@@ -333,8 +336,14 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 async function openAICompatible(system: string, user: string): Promise<string> {
   const base = process.env.AI_BASE_URL!.replace(/\/+$/, "");
   let last: AiError | null = null;
-  for (const model of modelChain()) {
+  const gemini = base.includes("generativelanguage.googleapis.com");
+  const started = Date.now();
+  const chain = modelChain();
+  for (const [index, model] of chain.entries()) {
+    // Gemini Flash models "think" before answering by default, which is slow; a route list does not need it.
+    let noThinking = gemini && model.includes("flash");
     for (let attempt = 0; attempt < 2; attempt++) {
+      if (Date.now() - started > 50_000) break; // stay well inside the function time limit
       if (attempt) await wait(1200);
       let r: Response;
       try {
@@ -344,12 +353,14 @@ async function openAICompatible(system: string, user: string): Promise<string> {
             authorization: `Bearer ${process.env.AI_API_KEY}`,
             "content-type": "application/json",
           },
-          signal: AbortSignal.timeout(15_000),
+          // the first model gets a short leash so a busy one does not hold everyone up
+          signal: AbortSignal.timeout(index === 0 ? 12_000 : 25_000),
           body: JSON.stringify({
             model,
             max_tokens: 1200,
             temperature: 0.4,
             response_format: { type: "json_object" }, // small models otherwise drop quotes now and then
+            ...(noThinking ? { reasoning_effort: "none" } : {}),
             messages: [
               { role: "system", content: system },
               { role: "user", content: user },
@@ -379,6 +390,11 @@ async function openAICompatible(system: string, user: string): Promise<string> {
             : "ai_error",
         detail,
       );
+      if (r.status === 400 && noThinking) {
+        noThinking = false; // this model does not accept the setting: ask again without it
+        attempt--;
+        continue;
+      }
       if (r.status !== 429 && r.status !== 503 && r.status < 500) break; // e.g. unknown model: try the next one
     }
   }
