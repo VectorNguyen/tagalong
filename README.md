@@ -142,6 +142,8 @@ flowchart LR
 | **End-to-end tests** (Playwright, 7) | Run in a real browser against the demo group: everyone shows on the map; the group is alerted when a friend drifts away (with *Xem vị trí*, *Gọi về*, *Chỉ đường*); quick replies reach the chat; roll call; switching to English; changing name and photo; AI route options |
 | **CI** (GitHub Actions) | Every pull request runs lint, type checks, unit tests, a production build, and the end-to-end tests in the official Playwright container |
 
+> Built spec-first with AI: decisions and acceptance criteria first, then code, then tests as evidence. The process is packaged as a reusable template: [spec-first-template](https://github.com/VectorNguyen/spec-first-template).
+
 ---
 
 ## 🚀 Getting started
